@@ -1,0 +1,148 @@
+// The rules of quotas and streaks, and how amounts are written. No DOM, no
+// Scriptable APIs, so a widget can use them too.
+//
+// Days are "2026-11-20" in the data and whole day numbers in calculations
+// (days since 1970-01-01), so clock changes can't shift them.
+
+/** @typedef {import("./types").Habit} Habit */
+/** @typedef {import("./types").Data} Data */
+/** @typedef {import("./types").Per} Per */
+
+export const pad = n => String(n).padStart(2, "0");
+const DAY = 86400000;
+
+/** @param {string} s "2026-11-20" → day number */
+export function dayNum(s) {
+  const [y, m, d] = s.split("-").map(Number);
+  return Math.round(Date.UTC(y, m - 1, d) / DAY);
+}
+/** Day number → "2026-11-20". @param {number} n */
+export const ymd = n => new Date(n * DAY).toISOString().slice(0, 10);
+/** The local day a moment falls on. @param {number} ts */
+export function dayOf(ts) {
+  const d = new Date(ts);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY);
+}
+/** 0 Sunday … 6 Saturday (1970-01-01 was a Thursday). @param {number} n */
+export const weekday = n => (((n + 4) % 7) + 7) % 7;
+
+/**
+ * The first and last day of the day, week or month that `n` is in.
+ * @param {number} n @param {Per} per @param {number} weekStart @returns {[number, number]}
+ */
+export function periodOf(n, per, weekStart = 0) {
+  if (per === "day") return [n, n];
+  if (per === "week") { const s = n - ((weekday(n) - weekStart + 7) % 7); return [s, s + 6]; }
+  const d = new Date(n * DAY), y = d.getUTCFullYear(), m = d.getUTCMonth();
+  return [Math.round(Date.UTC(y, m, 1) / DAY), Math.round(Date.UTC(y, m + 1, 0) / DAY)];
+}
+
+const round = v => Math.round(v * 100) / 100;
+/** How much was done from day `a` to day `b`. @param {Habit} h */
+export function totalIn(h, a, b) {
+  let t = 0;
+  if (b - a > 60) { for (const k in h.days) { const n = dayNum(k); if (n >= a && n <= b) t += h.days[k]; } }
+  else for (let n = a; n <= b; n++) t += h.days[ymd(n)] || 0;
+  return round(t);
+}
+
+/** The quota in effect on day `n` (the first one for days before it). @param {Habit} h */
+export function quotaAt(h, n) {
+  let q = h.quotas[0];
+  for (const x of h.quotas) if (dayNum(x.from) <= n) q = x;
+  return q;
+}
+/** @param {Habit} h */
+export const quotaNow = h => h.quotas[h.quotas.length - 1];
+
+/** Whether a vacation that protects the habit touches these days. @param {Data} data @param {Habit} h */
+export const onVacation = (data, h, a, b) =>
+  data.vacations.some(v => v.habits.includes(h.id) && dayNum(v.from) <= b && dayNum(v.to) >= a);
+
+/** Whether `total` is a success. @param {Habit} h */
+const succeeds = (h, total, amount) => h.kind === "build" ? total >= amount : total <= amount;
+
+/**
+ * The current period: how much of the quota is done.
+ * @param {Data} data @param {Habit} h @param {number} today
+ */
+export function progress(data, h, today) {
+  const q = quotaNow(h), [start, end] = periodOf(today, q.per, data.settings.weekStart || 0);
+  const total = totalIn(h, start, end);
+  return {
+    total, amount: q.amount, per: q.per, start, end,
+    vacation: onVacation(data, h, start, end),
+    /** build: the quota is filled. */
+    filled: h.kind === "build" && total >= q.amount,
+    /** break: over the quota. */
+    over: h.kind === "break" && total > q.amount,
+    frac: q.amount > 0 ? Math.min(1, total / q.amount) : total > 0 ? 1 : 0,
+  };
+}
+
+/**
+ * The streak: how many periods in a row (days, weeks or months, as the quota
+ * is) went well.
+ *
+ *  • A build habit's current period counts as soon as the quota is filled,
+ *    and can't break the streak until it's over.
+ *  • A break habit's period counts once it's over; going over the quota
+ *    breaks the streak at once.
+ *  • A period a vacation touches is skipped if it didn't go well.
+ *  • A period is judged by the quota in effect on its last day, so changing
+ *    the amount never rewrites earlier periods. Changing between days, weeks
+ *    and months starts a new streak: they can't be counted together.
+ *
+ * `good` of `of` finished periods went well (skipped ones aren't counted,
+ * nor a build habit's first one if it began before the habit did).
+ *
+ * @param {Data} data @param {Habit} h @param {number} today
+ * @returns {{ now: number, best: number, good: number, of: number, per: Per }}
+ */
+export function streak(data, h, today) {
+  const per = quotaNow(h).per, ws = data.settings.weekStart || 0;
+  let i = h.quotas.length - 1;
+  while (i > 0 && h.quotas[i - 1].per === per) i--;
+  let first = dayNum(h.quotas[i].from);
+  // Days filled in from before the habit was added count too.
+  if (i === 0) for (const k in h.days) first = Math.min(first, dayNum(k));
+  let now = 0, best = 0, good = 0, of = 0;
+  for (let [a, b] = periodOf(first, per, ws); a <= today; [a, b] = periodOf(b + 1, per, ws)) {
+    const current = b >= today;
+    const ok = succeeds(h, totalIn(h, a, b), quotaAt(h, b).amount);
+    if (ok) {
+      if (current && h.kind === "break") continue;   // not over yet
+      now++; good++; of++;
+      best = Math.max(best, now);
+    } else {
+      if (current && h.kind === "build") continue;   // still time
+      if (onVacation(data, h, a, b)) continue;
+      if (h.kind === "build" && a < first) continue;
+      now = 0; of++;
+    }
+  }
+  return { now, best, good, of, per };
+}
+
+// ------------------------------------------------------------------ words
+/** "1h 30m", "45m", "2h". @param {number} min */
+export function hm(min) {
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+}
+export const commas = v => { const [i, d] = String(round(v)).split("."); return i.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (d ? "." + d : ""); };
+/** An amount without its unit ("40", "1h 30m"). @param {Habit} h @param {number} v */
+export const num = (h, v) => h.count === "time" ? hm(v) : commas(v);
+/** An amount with its unit ("40 pages", "1h 30m", "3 times"). @param {Habit} h @param {number} v */
+export const amountText = (h, v) => h.count === "time" ? hm(v) : `${commas(v)} ${h.count === "custom" ? h.unit : v === 1 ? "time" : "times"}`;
+/** "2 of 3 this week", "40 of 100 pages this week", "1h of 2h today". @param {Habit} h */
+export function progressText(h, p) {
+  const when = p.per === "day" ? "today" : `this ${p.per}`;
+  const unit = h.count === "custom" ? ` ${h.unit}` : "";
+  return p.amount === 0 ? `${p.total ? num(h, p.total) + unit : "None"} ${when}` : `${num(h, p.total)} of ${num(h, p.amount)}${unit} ${when}`;
+}
+/** "5 weeks", "1 day". @param {number} n @param {Per} per */
+export const periods = (n, per) => `${commas(n)} ${per}${n === 1 ? "" : "s"}`;
+
+// Habit colours (CSS variables --c-<name> in page/styles.css).
+export const COLORS = ["green", "blue", "orange", "purple", "teal", "pink", "indigo", "yellow", "mint", "red", "brown", "gray"];

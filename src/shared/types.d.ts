@@ -1,0 +1,57 @@
+// The data model (data.json) and what the Scriptable side gives the page.
+
+/** A local calendar day, "2026-11-20". */
+export type Ymd = string;
+export type Per = "day" | "week" | "month";
+
+/** What a habit's quota is, from a day on (until the next one in the list). */
+export interface Quota {
+  from: Ymd;
+  /** Times, minutes, or the custom unit. 0 only for habits to break. */
+  amount: number;
+  per: Per;
+}
+export interface Habit {
+  id: string;
+  name: string;
+  /** build: fill the quota. break: stay within it. */
+  kind: "build" | "break";
+  /** time is kept in minutes. */
+  count: "times" | "time" | "custom";
+  /** The custom unit's name ("pages"). */
+  unit?: string;
+  /** One of COLORS (rules.js). */
+  color: string;
+  created: Ymd;
+  /** Oldest first; never empty. */
+  quotas: Quota[];
+  /** How much was done each day; days with nothing aren't listed. */
+  days: Record<Ymd, number>;
+  /** The last amount typed in, offered the next time. */
+  last?: number;
+  /** When the running timer was started (ms). */
+  timer?: number;
+}
+export interface Vacation {
+  id: string;
+  from: Ymd;
+  to: Ymd;
+  /** Ids of the habits it protects. */
+  habits: string[];
+}
+export interface Settings {
+  /** The first day of the week: 0 Sunday (default), 1 Monday. */
+  weekStart?: 0 | 1;
+}
+export interface Data {
+  version: number;
+  habits: Habit[];
+  vacations: Vacation[];
+  settings: Settings;
+}
+export interface Boot {
+  data: Data;
+  name: string;
+  ver: string;
+  build: string;
+}

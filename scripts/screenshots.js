@@ -1,0 +1,41 @@
+// Saves screenshots of every screen (light and dark, iPhone 13 mini size) to
+// screenshots/, using the mock's sample data.
+//
+//   npm run screenshots
+const fs = require("fs");
+const path = require("path");
+const { launchBrowser, openApp, sleep } = require("../test/harness");
+const { FIXED_NOW } = require("../test/fixtures");
+
+const OUT = path.join(__dirname, "..", "screenshots");
+
+(async () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "mock", "sample-data.js"), "utf8").replace("export function", "return function");
+  const makeSample = new Function(src)();
+  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(OUT, { recursive: true });
+  const browser = await launchBrowser();
+  let count = 0;
+  for (const scheme of ["light", "dark"]) {
+    const { data } = makeSample(new Date(FIXED_NOW));
+    data.habits[3].timer = FIXED_NOW - 754000;
+    const app = await openApp(browser, { data, colorScheme: scheme }), { page, sheet } = app;
+    const shot = async name => { await sleep(450); await page.screenshot({ path: path.join(OUT, `${name}-${scheme}.png`) }); console.log(`  ${++count}/18 ${name}-${scheme}`); };
+    const shut = async () => { await page.keyboard.press("Escape"); await sleep(420); };
+    await shot("1-habits");
+    await page.click('.habit[data-id="h6"]'); await shot("2-logged");
+    await page.click('.habit[data-id="h2"]'); await shot("3-pages"); await shut();
+    await page.click('.habit[data-id="h4"]'); await shot("4-timer"); await shut();
+    await page.click('[data-act="add"]'); await sleep(420);
+    await sheet().locator("#fname").fill("Stretching"); await sheet().locator('[data-v="time"]').click(); await sheet().locator("#fh").fill("2");
+    await shot("5-new-habit"); await shut();
+    await page.click('[data-act="tab"][data-id="history"]'); await shot("6-history");
+    await page.click('.cell[aria-label^="November 18"]'); await shot("7-day"); await shut();
+    await page.click('.hchip[data-id="h4"]'); await shot("8-one-habit");
+    await page.click('[data-act="settings"]'); await sleep(420); await sheet().locator("[data-vac]").click(); await shot("9-vacation");
+    if (app.errors.length) throw new Error(app.errors.join("\n"));
+    await app.close();
+  }
+  await browser.close();
+  console.log(`Saved ${count} screenshots to screenshots/`);
+})().catch(e => { console.error(e); process.exit(1); });

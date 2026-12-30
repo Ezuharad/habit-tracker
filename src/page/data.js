@@ -1,0 +1,13 @@
+// What the Scriptable side put in the page (see script/page.js), with
+// defaults filled in so files from older versions load.
+const boot = window.__boot;
+export const NAME = boot.name;
+export const VER = boot.ver;
+export const BUILD = boot.build;
+/** @type {import("../shared/types").Data} */
+export const data = boot.data;
+data.version = data.version || 1;
+data.habits = data.habits || [];
+data.vacations = data.vacations || [];
+data.settings = data.settings || {};
+for (const h of data.habits) h.days = h.days || {};

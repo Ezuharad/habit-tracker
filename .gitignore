@@ -1,4 +1,8 @@
 node_modules/
+screenshots/
 .env
 .DS_Store
 .local-diag/
+
+# The built app is kept in the repo, like its siblings.
+!dist/
