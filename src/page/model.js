@@ -18,6 +18,8 @@ export const ofKind = kind => data.habits.filter(h => h.kind === kind);
 const undone = [], done = [];
 function put(id, day, v) {
   const q = questionById(id);
+  // Undoing an answer from before the question took several.
+  if (q && q.many && typeof v === "string") v = [v];
   if (q) { if (v === null || v === "") delete q.answers[ymd(day)]; else q.answers[ymd(day)] = v; return; }
   const h = habitById(id); if (!h) return;
   if (v > 0) h.days[ymd(day)] = v; else delete h.days[ymd(day)];

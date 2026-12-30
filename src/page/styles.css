@@ -230,3 +230,8 @@ body.edit .ans{pointer-events:none}
 .rm::after{content:"";position:absolute;inset:-11px}
 .form .rm span{width:10px;height:2.5px;border-radius:2px;background:#fff;display:block}
 .opt:last-child .rm{visibility:hidden}
+.entry{padding:9px 16px}
+.entry>span{min-width:0}
+.entry small{display:block;font-size:13px;color:var(--sec);overflow-wrap:anywhere}
+.entry .said{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.entry .none{color:var(--ter)}

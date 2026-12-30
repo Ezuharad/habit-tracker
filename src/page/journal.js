@@ -1,5 +1,5 @@
 // The Journal tab: the user's own questions, answered in place for one day.
-import { ymd } from "../shared/rules.js";
+import { picked, ymd } from "../shared/rules.js";
 import { save } from "./bridge.js";
 import { data } from "./data.js";
 import { dayName, esc, parseNum, targetOf, today } from "./helpers.js";
@@ -39,13 +39,14 @@ function fieldHTML(q, day) {
   const v = q.answers[ymd(day)], at = `data-q="${q.id}" data-day="${day}" aria-label="${esc(q.name)}"`;
   if (q.type === "text") return `<textarea class="ans" rows="1" ${at}>${esc(v ?? "")}</textarea>`;
   if (q.type === "number") return `<label class="ans num"><input inputmode="decimal" maxlength="9" autocomplete="off" enterkeyhint="done" ${at} value="${v ?? ""}">${q.unit ? `<span>${esc(q.unit)}</span>` : ""}</label>`;
+  const on = picked(v).map(String);
   return `<div class="ans opts ${q.type}">${choices(q, v).map(([k, name]) =>
-    `<button data-act="answer" data-id="${q.id}:${day}:${k}" class="${String(v) === k ? "on" : ""}" aria-pressed="${String(v) === k}">${esc(name)}</button>`).join("")}</div>`;
+    `<button data-act="answer" data-id="${q.id}:${day}:${k}" class="${on.includes(k) ? "on" : ""}" aria-pressed="${on.includes(k)}">${esc(name)}</button>`).join("")}</div>`;
 }
 /** What can be tapped, as [key, name]; an option since removed only where it was picked. @param {Question} q @param {any} v @returns {[string, string][]} */
 function choices(q, v) {
   if (q.type === "yesno") return [["true", "Yes"], ["false", "No"]];
-  if (q.type === "choice") return q.options.filter(o => !o.gone || o.id === v).map(o => /** @type {[string, string]} */ ([o.id, o.name]));
+  if (q.type === "choice") return q.options.filter(o => !o.gone || picked(v).includes(o.id)).map(o => /** @type {[string, string]} */ ([o.id, o.name]));
   /** @type {[string, string][]} */
   const out = [];
   for (let n = q.min; n <= q.max; n++) out.push([String(n), String(n)]);
@@ -54,6 +55,12 @@ function choices(q, v) {
 /** A tapped answer; tapping it again clears it. @param {string} key */
 export function answer(key) {
   const [id, day, k] = key.split(":"), q = questionById(id); if (!q) return;
+  if (q.many) {
+    // Kept in the options' order, whichever was tapped first.
+    const was = picked(q.answers[ymd(Number(day))]), now = q.options.map(o => o.id).filter(x => was.includes(x) !== (x === k));
+    setAnswer(q, Number(day), now.length ? now : null);
+    return;
+  }
   const v = q.type === "yesno" ? k === "true" : q.type === "range" ? Number(k) : k;
   setAnswer(q, Number(day), q.answers[ymd(Number(day))] === v ? null : v);
 }

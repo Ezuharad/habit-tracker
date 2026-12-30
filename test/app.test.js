@@ -391,11 +391,17 @@ test("journal: earlier days, from the arrows and from History", () => withJourna
   await page.locator('.hchip[data-id="q2"]').click();
   assert.equal(await cell.locator("small").innerText(), "Tired"); assert.equal(await page.locator(".cell.did").count(), 1);
   assert.equal(await page.locator(".cal").evaluate(e => e.offsetHeight), tall);
-  await cell.click(); assert.equal(await day(), "Wed, Nov 18");
-  await page.click('[data-act="tab"][data-id="history"]'); await page.locator('.hchip[data-id="q2"]').click();
+  const entries = () => sheet().locator(".entry").allInnerTexts().then(x => x.map(t => t.replace(/\n+/, ": ")));
   await cell.click(); await settle();
-  assert.match(await sheet().locator("#toJournal").innerText(), /Journal\s*4 of 5/);
-  await sheet().locator("#toJournal").click(); await settle(); assert.equal(await day(), "Wed, Nov 18");
+  assert.deepEqual(await entries(), ["Feeling: Tired"], "only the picked question");
+  assert.equal(await sheet().locator("[data-habit]").count(), 0);
+  await page.keyboard.press("Escape"); await settle(); await page.locator('.hchip[data-id="q2"]').click();
+  await cell.click(); await settle();
+  assert.deepEqual(await entries(), ["Mood: 2", "Feeling: Tired", "Slept well?: No", "Sleep: None", 'What went well?: A <walk> & "tea"']);
+  assert.equal(await sheet().locator("[data-habit]").count(), 5);
+  await sheet().locator('[data-question="q5"]').click(); await settle();
+  assert.equal(await day(), "Wed, Nov 18");
+  assert.ok(await card(page, "q5").evaluate(e => { const b = e.getBoundingClientRect(); return b.top > 0 && b.bottom < innerHeight; }), "in view");
 }));
 
 test("journal: add a question, edit its options, delete it", () => withApp(async ({ page, saved, sheet }) => {
@@ -432,4 +438,26 @@ test("journal: questions of different heights are dragged into a new order", () 
   for (let i = 1; i <= 6; i++) { await send("touchmove", -200 * i / 6); await sleep(16); }
   await send("touchend", -200); await sleep(550);
   assert.equal((await saved()).questions.map(q => q.id).join(), "q1,q2,q5,q3,q4");
+}));
+
+test("journal: a choice can take several options, and one with answers can change to that", () => withJournal(async ({ page, saved, sheet }) => {
+  await page.evaluate(() => document.body.classList.add("edit"));
+  const el = '.question[data-id="q2"] .q';
+  for (const type of ["touchstart", "touchend"]) { await page.evaluate(([s, type]) => { const el = document.querySelector(s), b = el.getBoundingClientRect(), t = new Touch({ identifier: 1, target: el, clientX: 60, clientY: b.top + 5 }); el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [t], changedTouches: [t] })); }, [el, type]); await sleep(550); }
+  await page.locator(el).click({ force: true }); await settle();
+  await sheet().locator('[data-v="many"]').click(); await sheet().locator("#save").click(); await settle();
+  let q = (await saved()).questions[1];
+  assert.equal(q.many, true); assert.deepEqual(q.answers[d(18)], ["b"]);
+  await page.locator("#editBtn").click();
+  await tap(page, "q2", "Happy"); await tap(page, "q2", "Calm"); await settle();
+  assert.deepEqual((await answers(saved)).q2, ["a", "c"], "in the options' order");
+  assert.equal(await card(page, "q2").locator("button.on").count(), 2);
+  await page.click('[data-act="tab"][data-id="history"]'); await page.locator('.hchip[data-id="q2"]').click();
+  assert.equal(await page.locator(".cell.today small").innerText(), "Calm\n+1");
+  await page.locator(".cell.today").click(); await settle();
+  assert.equal(await sheet().locator(".said").innerText(), "Calm, Happy");
+  await sheet().locator(".entry").click(); await settle();
+  await tap(page, "q2", "Happy"); await tap(page, "q2", "Calm"); await settle();
+  assert.equal((await answers(saved)).q2, undefined);
+  await page.keyboard.press("Control+z"); assert.equal(await card(page, "q2").locator("button.on").innerText(), "Calm");
 }));

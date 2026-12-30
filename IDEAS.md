@@ -34,13 +34,15 @@ History no longer moves when a habit is picked.
 0.6.0 added the Journal, asked for by the owner: their own questions with range, choice, number, yes/no
 or text answers, a tab of its own, and answers on History's calendar.
 
+0.7.0: Choice questions can take several options, and tapping a day in History shows its journal answers.
+
 ## Next
 - Name (the owner is thinking about it). Change NAME and FOLDER in src/script/config.js, and
   mock/plugin.js, before it goes on a phone.
 - Installer, Software Update and releases, like Gudget.
 
 ## Later
-- Journal: picking several options in one question; a month's summary; answering from a Shortcut.
+- Journal: a month's summary; answering from a Shortcut.
 - Filling from Apple Health (workouts), passed along by a Shortcut.
 - Starting and stopping timers from Shortcuts ("Guitar start").
 - A reminder when a streak is about to break.

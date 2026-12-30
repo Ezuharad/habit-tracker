@@ -23,7 +23,7 @@ The name is a placeholder: `NAME` and `FOLDER` in `src/script/config.js` (the bu
 - A habit's `kind` can't be changed; `count` only while nothing is logged (it would change what the past means).
 - What a tap does is `habit.tap` (`tapAdds()` in `shared/rules.js`): an amount, 0 = ask, absent = the default for its `count`.
 - `data.habits` keeps habits to build before habits to break (`sortHabits`); dragging (`page/drag.js`, from Gudget) reorders within a kind.
-- Journal answers go through `setAnswer` (tapped) or `typeAnswer` + `answered` (typed: nothing is redrawn while typing, or the keyboard would close). A question's `type` is locked once it has answers; options removed after being picked stay as `gone`.
+- Journal answers go through `setAnswer` (tapped) or `typeAnswer` + `answered` (typed: nothing is redrawn while typing, or the keyboard would close). A question's `type` is locked once it has answers (a choice can still go from one to `many`, which turns its answers into lists); options removed after being picked stay as `gone`.
 - A timer is only its start time (`habit.timer`); its minutes go on the day it started.
 - The calendar's weekly checks (`weekMet()` in `shared/rules.js`) must agree with `streak()` on what went well.
 - How the script was started decides what it does (`script/main.js`): widget, Shortcut text (`shared/log.js`), a widget's + (`?log=<id>`), or the app.

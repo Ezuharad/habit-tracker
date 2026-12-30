@@ -53,12 +53,14 @@ export interface Question {
   max?: number;
   /** choice. gone: removed since, kept for the days it was picked. */
   options?: { id: string; name: string; gone?: boolean }[];
+  /** choice: several can be picked. */
+  many?: boolean;
   /** number. */
   unit?: string;
-  /** Each day's answer; unanswered days aren't listed. A choice is its option's id. */
+  /** Each day's answer; unanswered days aren't listed. A choice is its option's id, or a list of them (many). */
   answers: Record<Ymd, Answer>;
 }
-export type Answer = number | string | boolean;
+export type Answer = number | string | boolean | string[];
 export interface Settings {
   /** The first day of the week: 0 Sunday (default), 1 Monday. */
   weekStart?: 0 | 1;

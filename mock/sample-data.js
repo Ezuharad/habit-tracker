@@ -17,6 +17,7 @@ export function makeSample(now) {
       ask("q2", "How do you feel?", "choice", "mint", i => i ? ["o1", "o2", "o3", "o4"][(i * 5 + (i >> 1)) % 4] : undefined, { options: [{ id: "o1", name: "Calm" }, { id: "o2", name: "Happy" }, { id: "o3", name: "Tired" }, { id: "o4", name: "Stressed" }] }),
       ask("q3", "Did you sleep well?", "yesno", "indigo", i => i % 4 !== 2),
       ask("q4", "How long did you sleep?", "number", "blue", i => 6 + (i * 3) % 5 / 2, { unit: "hours" }),
+      ask("q6", "What did you do for fun?", "choice", "pink", i => i % 3 === 2 ? undefined : i % 3 ? ["f1", "f3"] : ["f2"], { many: true, options: [{ id: "f1", name: "Games" }, { id: "f2", name: "Music" }, { id: "f3", name: "Friends" }, { id: "f4", name: "Movie" }] }),
       ask("q5", "What went well today?", "text", "orange", i => i % 3 === 1 ? "Finished the book, and had a long walk by the river." : undefined),
     ],
     vacations: [{ id: "v1", from: ymd(t - 45), to: ymd(t - 40), habits: ["h1", "h2", "h3", "h4"] }],

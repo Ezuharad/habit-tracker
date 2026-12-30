@@ -2,7 +2,7 @@
 //
 // The calendar keeps one size and place whichever month or habit is shown
 // (styles.css .cal), so nothing jumps while looking around.
-import { amountText, answerText, dayNum, num, onVacation, periodOf, periods, quotaNow, streak, weekMet, weekday, ymd } from "../shared/rules.js";
+import { amountText, answerText, dayNum, num, onVacation, periodOf, periods, picked, quotaNow, streak, weekMet, weekday, ymd } from "../shared/rules.js";
 import { data } from "./data.js";
 import { esc, today, words } from "./helpers.js";
 import { I } from "./icons.js";
@@ -47,6 +47,7 @@ const chipHTML = (x, ring = false) => `<button class="hchip${state.only === x.id
 /** A question's answer in a calendar cell, and how strong its colour is. @param {import("../shared/types").Question} q @param {any} v @returns {[string, number]} */
 const answerCell = (q, v) => q.type === "text" ? [I.lines, .28]
   : q.type === "range" ? [String(v), .12 + .5 * Math.max(0, Math.min(1, (v - q.min) / (q.max - q.min)))]
+  : q.many ? [`${esc(answerText(q, picked(v)[0]))}${picked(v).length > 1 ? `<br>+${picked(v).length - 1}` : ""}`, .28]
   : [esc(q.type === "number" ? String(v) : answerText(q, v)), v === false ? .1 : .28];
 /** @param {number} n @param {number} first the month's first day @param {number} lead empty places before it @param {number} t today @param {Habit | undefined} only @param {import("../shared/types").Question | undefined} asked */
 function cellHTML(n, first, lead, t, only, asked) {

@@ -26,11 +26,13 @@ function inPlace(fn) {
   fn();
   scrollTo(0, y);
 }
-/** The Journal on a day. @param {number} day */
-export function openJournal(day) {
+/** The Journal on a day, at a question. @param {number} day @param {string} id */
+export function openJournal(day, id) {
   actions.tab("journal");
   state.day = day >= today() ? null : day;
   render();
+  const q = $(`.question[data-id="${id}"]`);
+  if (q) q.scrollIntoView({ block: "center" });
 }
 export const actions = {
   tab: id => {
@@ -50,10 +52,7 @@ export const actions = {
   add: kind => habitForm(null, kind === "break" ? "break" : "build"),
   settings: () => settingsSheet(),
   month: by => monthBy(Number(by)),
-  day: n => {
-    if (questionById(state.only) || !data.habits.length) openJournal(Number(n));
-    else daySheet(Number(n));
-  },
+  day: n => daySheet(Number(n)),
   ask: () => questionForm(null),
   question: id => { if (state.edit) questionForm(questionById(id)); },
   delq: id => deleteQuestion(questionById(id)),

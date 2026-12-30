@@ -159,9 +159,11 @@ export function progressText(h, p) {
 }
 /** The same, short, for widgets: "2/3", "1h/2h"; "0" with a quota of 0. @param {Habit} h */
 export const progressShort = (h, p) => p.amount === 0 ? num(h, p.total) : `${num(h, p.total)}/${num(h, p.amount)}`;
+/** The ids of the options in a choice's answer, one or several. @param {any} v @returns {string[]} */
+export const picked = v => Array.isArray(v) ? v : v === undefined || v === null ? [] : [v];
 /** A journal answer in words. @param {import("./types").Question} q @param {import("./types").Answer} v */
 export const answerText = (q, v) => q.type === "yesno" ? (v ? "Yes" : "No")
-  : q.type === "choice" ? (q.options.find(o => o.id === v) || { name: "" }).name
+  : q.type === "choice" ? q.options.filter(o => picked(v).includes(o.id)).map(o => o.name).join(", ")
   : q.type === "number" && q.unit ? `${v} ${q.unit}` : String(v);
 /** "5 weeks", "1 day". @param {number} n @param {Per} per */
 export const periods = (n, per) => `${commas(n)} ${per}${n === 1 ? "" : "s"}`;
