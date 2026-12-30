@@ -273,4 +273,7 @@ body.edit .ans{pointer-events:none}
 .times span{color:var(--sec)}
 .times .total{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .times button{color:var(--blue);font-weight:600;height:38px;padding:0 4px 0 10px}
-#types button{font-size:13px;padding:6px 0}
+/* Six types don't fit in one row on a phone. */
+#types{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+#types button{padding:9px 6px}
+#types+.form,#types~.seg{margin-top:10px}

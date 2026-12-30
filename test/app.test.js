@@ -597,3 +597,10 @@ test("journal: a month of times in History, with midnight in the middle", () => 
     assert.equal(await sheet().locator(".said").innerText(), "11:30 PM – 10:00 AM · 10h 30m");
   }, { data: { ...makeData(), questions: [q("bed", {}, t => t), q("sleep", { span: true }, t => ({ from: t, to: 600 }))] } });
 });
+
+test("new question: every type has room to spare on a narrow phone", () => withApp(async ({ page, sheet }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.click('[data-act="tab"][data-id="journal"]'); await page.click('[data-act="ask"]'); await settle();
+  const spare = await sheet().locator("#types button").evaluateAll(els => els.map(b => { const r = document.createRange(); r.selectNodeContents(b); return b.getBoundingClientRect().width - r.getBoundingClientRect().width; }));
+  assert.equal(spare.length, 6); assert.ok(Math.min(...spare) >= 24, spare.join());
+}));
