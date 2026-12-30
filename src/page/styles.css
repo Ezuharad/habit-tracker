@@ -249,8 +249,6 @@ body.edit .ans{pointer-events:none}
 .key b{font-variant-numeric:tabular-nums;margin-left:10px}
 .key .zero{color:var(--sec)}
 .box{margin:14px 16px 0;font-size:12px;color:var(--sec);font-variant-numeric:tabular-nums}
-.med{position:relative;width:max-content;transform:translateX(-50%);font-weight:600;color:var(--label);margin-bottom:3px}
-.med.start{transform:translateX(-14px)}.med.end{transform:translateX(calc(14px - 100%))}
 .track{position:relative;height:44px}
 .track>*{position:absolute}
 .track u{top:0;bottom:0;width:1px;margin-left:-.5px;background:var(--sep)}
@@ -262,3 +260,6 @@ body.edit .ans{pointer-events:none}
 .track em{top:18px;width:8px;height:8px;margin-left:-4px;border-radius:50%;border:2px solid var(--c);background:var(--card)}
 .axis{position:relative;height:18px;margin-top:3px}
 .axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.three>div{min-width:0}
+.three .unit{font-size:13px;font-weight:400;align-self:flex-end;margin-bottom:3px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.wrote{color:var(--green);display:flex}

@@ -48,16 +48,13 @@ export function historyHTML() {
 }
 // Fewer answers than this don't make a box and whisker plot.
 const BOX_MIN = 5;
-/** A box and whisker plot along an axis, the median named. @param {number[]} nums */
+/** A box and whisker plot along an axis. @param {number[]} nums */
 function boxHTML(nums) {
   const b = boxOf(nums), marks = ticks(Math.min(...nums), Math.max(...nums)), a = marks[0], width = marks[marks.length - 1] - a;
   const at = x => `${((x - a) / width * 100).toFixed(2)}%`, wide = (x, y) => `left:${at(x)};width:${((y - x) / width * 100).toFixed(2)}%`;
   const say = x => (Math.round(x * 100) / 100).toLocaleString("en-US");
   const spoken = `Median ${say(b.median)}, middle half ${say(b.q1)} to ${say(b.q3)}, whiskers ${say(b.from)} to ${say(b.to)}${b.out.length ? `, outliers ${b.out.map(say).join(", ")}` : ""}`;
-  // The median's name is kept from running off either side.
-  const near = (b.median - a) / width, side = near < .15 ? "start" : near > .85 ? "end" : "";
   return `<div class="box" role="img" aria-label="${spoken}">
-          <div class="med ${side}" style="left:${at(b.median)}">Median ${say(b.median)}</div>
           <div class="track">${marks.map(x => `<u style="left:${at(x)}"></u>`).join("")}<s style="${wide(b.from, b.to)}"></s><i style="${wide(b.q1, b.q3)}"></i><b style="left:${at(b.median)}"></b>${[...new Set(b.out)].map(x => `<em style="left:${at(x)}"></em>`).join("")}</div>
           <div class="axis">${marks.map(x => `<span style="left:${at(x)}">${x.toLocaleString("en-US")}</span>`).join("")}</div>
         </div>`;
@@ -83,11 +80,12 @@ function pieHTML(q, counts, n) {
 function summaryHTML(q, a, b) {
   const s = summary(q, a, b);
   if (s.avg === undefined && !s.counts) return "";
+  const unit = q.unit ? `<small class="unit">${esc(q.unit)}</small>` : "";
   const stat = (v, name) => `<div><b>${v}</b><span>${name}</span></div>`;
   return `<section class="hero stats" id="stats" style="--c:${color(q)}">
-        <div class="hero-label">${words(a, { month: "long" })}${q.unit ? ` · ${esc(q.unit)}` : ""}</div>
+        <div class="hero-label">${words(a, { month: "long" })}</div>
         ${s.counts && !q.many ? pieHTML(q, s.counts, s.n) : s.counts ? s.counts.map(x => `<div class="tally"><span>${esc(x.name)}</span><div class="meter"><i style="width:${(x.days / s.n * 100).toFixed(1)}%"></i></div><b>${x.days}</b></div>`).join("")
-          : `<div class="three">${stat(s.avg, "average")}${stat(s.low, "lowest")}${stat(s.high, "highest")}</div>${q.type === "number" && s.n >= BOX_MIN ? boxHTML(s.nums) : ""}`}
+          : `<div class="three">${stat(s.avg + unit, "average")}${stat(s.low + unit, "lowest")}${stat(s.high + unit, "highest")}</div>${q.type === "number" && s.n >= BOX_MIN ? boxHTML(s.nums) : ""}`}
       </section>`;
 }
 /** @param {{ id: string, name: string, color: string }} x */
@@ -113,7 +111,8 @@ function cellHTML(n, first, lead, t, only, asked) {
     if (said !== undefined) { const [text, o] = answerCell(asked, said); style += `;--c:${asked.type === "yesno" || (asked.type === "choice" && !asked.many) ? answerColor(asked, String(said)) : color(asked)};--o:${o.toFixed(2)}`; inside = `<small>${text}</small>`; }
   } else if (only) {
     if (did.length) { style += `;--c:${color(only)}`; inside = `<small>${num(only, only.days[key]).replace(" ", "<br>")}</small>`; }
-  } else inside = `<span class="dots">${told.slice(0, 6).map(q => `<i style="--c:${color(q)}"></i>`).join("")}${did.slice(0, 6).map(h => `<i class="${h.kind === "break" ? "ring" : ""}" style="--c:${color(h)}"></i>`).join("")}</span>`;
+  } else if (journal) inside = told.length ? `<span class="wrote">${I.tick}</span>` : "";
+  else inside = `<span class="dots">${did.slice(0, 6).map(h => `<i class="${h.kind === "break" ? "ring" : ""}" style="--c:${color(h)}"></i>`).join("")}</span>`;
   return `<button class="cell${n === t ? " today" : ""}${away ? " away" : ""}${said !== undefined || (only && did.length) ? " did" : ""}" data-act="day" data-id="${n}"${n > t ? " disabled" : ""} aria-label="${esc(label)}" style="${style}"><span class="d">${d}</span>${inside}</button>`;
 }
 /** The picked habit's streaks, under the habits so picking one moves none of them. @param {Habit} h */

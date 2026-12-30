@@ -394,7 +394,7 @@ test("journal: earlier days, from the arrows and from History", () => withJourna
   assert.equal(await sheet().locator("[data-habit]").count(), 5); assert.deepEqual(await entries(), []);
   await page.keyboard.press("Escape"); await settle();
   await page.click('[data-act="side"][data-id="journal"]'); assert.equal(await box(), at);
-  assert.equal(await cell.locator(".dots i").count(), 4); assert.equal(await page.locator(".dots i").count(), 4, "no habits");
+  assert.equal(await cell.locator(".wrote").count(), 1); assert.equal(await page.locator(".wrote").count(), 1, "a check on the day journaled"); assert.equal(await page.locator(".dots").count(), 0);
   await page.locator('.hchip[data-id="q2"]').click(); assert.equal(await box(), at);
   assert.equal(await cell.locator("small").innerText(), "Tired"); assert.equal(await page.locator(".cell.did").count(), 1);
   assert.deepEqual(await page.locator(".key > div").allInnerTexts().then(x => x.map(t => t.replace(/\s+/g, " "))), ["Calm 0", "Tired 1", "Happy 0"]);
@@ -483,6 +483,8 @@ test("journal: a month of numbers is a box and whisker plot, from five answers o
     await page.click('[data-act="tab"][data-id="history"]');
     assert.equal(await page.locator(".box").getAttribute("aria-label"), "Median 8,000, middle half 7,000 to 9,000, whiskers 6,000 to 9,000, outliers 99,999.5");
     assert.equal(await page.locator(".track em").count(), 1);
+    assert.equal(await page.locator(".hero-label").textContent(), "November");
+    assert.deepEqual(await page.locator(".three .unit").allTextContents(), ["hours", "hours", "hours"]);
     const outside = await page.$$eval("#stats *", els => els.filter(e => { const b = e.getBoundingClientRect(), s = document.querySelector("#stats").getBoundingClientRect(); return b.left < s.left || b.right > s.right; }).length);
     assert.equal(outside, 0, "inside the card");
   }, { data: { ...makeData(), questions } });
