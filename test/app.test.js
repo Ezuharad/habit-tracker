@@ -2,7 +2,7 @@
 // Today is Friday, Nov 20, 2026 (fixtures.js).
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
-const { launchBrowser, openApp, sleep } = require("./harness");
+const { launchBrowser, openApp, sleep, DATA } = require("./harness");
 const { d, makeData } = require("./fixtures");
 
 let browser;
@@ -279,4 +279,33 @@ test("what a tap does is set per habit: pages add a set amount, times ask", () =
   await keys(sheet(), "3"); assert.equal(await sheet().locator("#amt").innerText(), "3 times");
   await sheet().locator("#ok").click();
   assert.equal(by(await saved(), "h1").days[d(20)], 3);
+}));
+
+test("a widget's +: logs, says so with Undo, and isn't repeated if the page is redrawn", () => withApp(async ({ page, ctx, toasts, saved }) => {
+  assert.equal(by(ctx.saved, "h1").days[d(20)], 1, "saved before the app shows");
+  assert.equal(await meta(page, "h1"), "3 of 3 this week");
+  assert.ok(await page.locator(".toast button").isVisible());
+  await page.locator(".toast button").click();
+  assert.equal(d(20) in by(await saved(), "h1").days, false);
+  assert.equal(await meta(page, "h1"), "2 of 3 this week");
+}, { query: { log: "h1" } }));
+
+test("a widget's + on a habit that asks opens the keypad; an unknown one just opens the app", async () => {
+  await withApp(async ({ page, sheet, ctx }) => {
+    await settle();
+    assert.equal(await sheet().locator("#amt").innerText(), "20 pages");
+    assert.equal(ctx.saved, null);
+  }, { query: { log: "h2" } });
+  await withApp(async ({ page, sheet }) => { await settle(); assert.equal(await sheet().count(), 0); }, { query: { log: "gone" } });
+});
+
+test("logged by a Shortcut while the app is open: the app shows it and doesn't overwrite it", () => withApp(async ({ page, ctx, saved }) => {
+  const other = makeData(); other.habits[0].days[d(20)] = 1;
+  ctx.files[DATA] = JSON.stringify(other);
+  await sleep(3200);
+  assert.equal(await meta(page, "h1"), "3 of 3 this week");
+  assert.equal(ctx.redraws, 1);
+  await row(page, "h5").click();
+  const now = await saved();
+  assert.equal(by(now, "h1").days[d(20)], 1); assert.equal(by(now, "h5").days[d(20)], 1);
 }));

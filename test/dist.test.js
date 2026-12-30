@@ -3,7 +3,7 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
-const { launchBrowser, openApp, sleep, SCRIPT_PATH, DIST_PATH } = require("./harness");
+const { launchBrowser, openApp, runScript, sleep, SCRIPT_PATH, DIST_PATH } = require("./harness");
 const { makeData } = require("./fixtures");
 const { NAME, build, bundle } = require("../scripts/build");
 
@@ -18,6 +18,11 @@ test("dist: up to date, with the icon and stamp lines and no comments", () => {
   assert.match(icon, /^\/\/ icon-color: \S+; icon-glyph: \S+;$/);
   assert.ok(stamp.startsWith(`// ${NAME} `)); assert.match(stamp, / \d+\.\d+\.\d+ · build \d+ · [0-9a-f]{7}$/);
   assert.ok(!rest.some(l => /^\s*\/\//.test(l)));
+});
+
+test("dist: widgets and Shortcuts work from it too", async () => {
+  assert.ok((await runScript(makeData(), { widget: { family: "large" }, script: DIST_PATH })).widget.kids.length);
+  assert.equal((await runScript(makeData(), { shortcut: "Exercise", script: DIST_PATH })).output, "Exercise · 3 of 3 this week");
 });
 
 test("build: the page and the Scriptable side only share src/shared/", () => {

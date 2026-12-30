@@ -4,6 +4,7 @@ const boot = window.__boot;
 export const NAME = boot.name;
 export const VER = boot.ver;
 export const BUILD = boot.build;
+export const LAUNCH = boot.launch;
 /** @type {import("../shared/types").Data} */
 export const data = boot.data;
 data.version = data.version || 1;

@@ -29,6 +29,8 @@ export function setDay(h, day, v) {
 }
 /** @param {Habit} h */
 export const addTo = (h, day, v) => setDay(h, day, (h.days[ymd(day)] || 0) + v);
+/** A change already made (by a widget's +), so it can be undone. */
+export const madeAlready = x => { done.push(x); };
 /** Take back the last change, or make it again. False if there's none. */
 export function undo() {
   const x = done.pop(); if (!x) return false;

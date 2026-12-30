@@ -11,5 +11,19 @@ export default {
   sampleLog: "Loaded sample habits",
   sample: now => makeSample(now),
   empty: () => ({ data: { version: 1, habits: [], vacations: [], settings: {} } }),
+  widgets: true,
+  widgetParamPlaceholder: "(all habits)",
+  widgetParams: d => (d.habits || []).map(h => h.name),
+  // What a Shortcut does: run the script with a text, without the app.
+  panels: `<div class="card"><h2>Shortcut</h2>
+      <form id="shortcut" style="display:flex;gap:8px"><input id="scText" placeholder="Reading 20" autocomplete="off" style="flex:1;min-width:0"><button>Run</button></form>
+      <div id="scOut" style="margin-top:8px;min-height:1.3em"></div></div>`,
+  init(sim) {
+    sim.$("#shortcut").onsubmit = async e => {
+      e.preventDefault();
+      try { sim.$("#scOut").textContent = await sim.runShortcut(sim.$("#scText").value); }
+      catch (err) { sim.showError(String(err)); }
+    };
+  },
   stats: d => `${(d.habits || []).length} habits · ${(d.vacations || []).length} vacations`,
 };

@@ -25,15 +25,17 @@ README.md; the exact rules are in CLAUDE.md. Details chosen while building, open
 
 Added in 0.2.0, both asked for by the owner: rearranging like Gudget, and what a tap does set per habit.
 
+Added in 0.3.0: widgets with a + (it opens the app to log), and logging from Shortcuts without the app.
+Not tried on a phone yet: both, and what iOS does when a widget's + is tapped with the app already open.
+
 ## Next
-- Widget: each habit's bar and streak, or one habit chosen with the Parameter.
 - Name (the owner is thinking about it). Change NAME and FOLDER in src/script/config.js, and
   mock/plugin.js, before it goes on a phone.
 - Installer, Software Update and releases, like Gudget.
 
 ## Later
-- Logging from Shortcuts: a Home Screen button, an NFC tag, arriving somewhere.
 - Filling from Apple Health (workouts), passed along by a Shortcut.
+- Starting and stopping timers from Shortcuts ("Guitar start").
 - A reminder when a streak is about to break.
 
 ## Limits of Scriptable

@@ -12,6 +12,11 @@ window.__wait = function () {
   waiter = done;
   setTimeout(() => { if (waiter === done) { waiter = null; done(""); } }, 2000);
 };
+// Back on screen: answer now, so the Scriptable side checks at once whether a
+// Shortcut or a widget changed the data meanwhile (script/app.js).
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && waiter) { const w = waiter; waiter = null; w(""); }
+});
 export function save() {
   const m = JSON.stringify({ type: "save", data });
   if (waiter) { const w = waiter; waiter = null; w(m); } else waiting = m;

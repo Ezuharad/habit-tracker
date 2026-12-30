@@ -51,7 +51,13 @@ export interface Data {
   vacations: Vacation[];
   settings: Settings;
 }
+/** How the app was opened by a widget's +: what it logged, or the habit to ask about. */
+export interface Launch {
+  logged?: { id: string; day: number; was: number; now: number };
+  ask?: string;
+}
 export interface Boot {
+  launch: Launch | null;
   data: Data;
   name: string;
   ver: string;

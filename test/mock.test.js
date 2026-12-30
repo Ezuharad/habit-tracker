@@ -34,6 +34,19 @@ test("mock: sample habits, tapping, and holding to edit, with the mouse", async 
   await app.locator("#editBtn").waitFor();
   await page.mouse.click(b.x + 60, b.y + 30); await sleep(500);
   assert.equal(await app.locator(".layer:not(.closing) .sheet-title").innerText(), "Edit Habit");
+  await page.keyboard.press("Escape"); await app.locator("#cancel").click().catch(() => {}); await sleep(400);
+
+  // The + on the large widget logs and opens the app; a Shortcut logs without it.
+  const smoking = app.locator(".habit", { hasText: "Smoking" }).locator(".meta");
+  assert.match(await smoking.innerText(), /None today/);
+  const plus = page.locator('#homescreen [data-url*="log=h5"]').last();
+  await plus.waitFor(); await plus.click();
+  await app.locator(".toast", { hasText: "Smoking · 1 today" }).waitFor();
+  await page.fill("#scText", "Smoking 2"); await page.click("#shortcut button");
+  await page.locator("#scOut", { hasText: "Smoking · 3 today" }).waitFor();
+  await app.locator(".habit", { hasText: "3 today" }).waitFor({ timeout: 8000 });
+  assert.equal(await page.locator(".wg.overflow, .wg-err").count(), 0, "widgets fit");
+  if (process.env.SHOT) for (const s of ["#homescreen", "#lockscreen"]) await page.locator(s).screenshot({ path: `${process.env.SHOT}${s.slice(1)}.png` });
   assert.deepEqual(errors, []);
   assert.equal(await page.locator("#banner").isVisible(), false, await page.locator("#bannerText").textContent());
   await page.close();

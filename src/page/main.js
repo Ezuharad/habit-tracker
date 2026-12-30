@@ -5,7 +5,7 @@
 // render.js (finds #view); event listeners are added below.
 import "./data.js";
 import "./bridge.js";
-import { initKeys, initTaps } from "./actions.js";
+import { initKeys, initLaunch, initTaps } from "./actions.js";
 import { initDrag } from "./drag.js";
 import { initClock, render } from "./render.js";
 
@@ -14,6 +14,7 @@ initKeys();
 initDrag();
 render();
 initClock();
+initLaunch();
 // Tell the Scriptable side the page is on screen (animation frames only run
 // once it's visible and drawn); it waits for this before talking to the page.
 requestAnimationFrame(() => requestAnimationFrame(() => { window.__painted = true; }));

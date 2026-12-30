@@ -3,9 +3,9 @@
 import CSS from "../page/styles.css";
 import { BUILD, NAME, VERSION } from "./config.js";
 
-/** @param {import("../shared/types").Data} d */
-export function buildHTML(d) {
-  const boot = JSON.stringify({ data: d, name: NAME, ver: VERSION, build: BUILD }).replace(/</g, "\\u003c");
+/** @param {import("../shared/types").Data} d @param {import("../shared/types").Launch | null} launch */
+export function buildHTML(d, launch) {
+  const boot = JSON.stringify({ data: d, launch, name: NAME, ver: VERSION, build: BUILD }).replace(/</g, "\\u003c");
   return `<!DOCTYPE html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">

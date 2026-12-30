@@ -37,7 +37,7 @@ export function periodOf(n, per, weekStart = 0) {
   return [Math.round(Date.UTC(y, m, 1) / DAY), Math.round(Date.UTC(y, m + 1, 0) / DAY)];
 }
 
-const round = v => Math.round(v * 100) / 100;
+export const round = v => Math.round(v * 100) / 100;
 /** How much was done from day `a` to day `b`. @param {Habit} h */
 export function totalIn(h, a, b) {
   let t = 0;
@@ -144,6 +144,8 @@ export function progressText(h, p) {
   const unit = h.count === "custom" ? ` ${h.unit}` : "";
   return p.amount === 0 ? `${p.total ? num(h, p.total) + unit : "None"} ${when}` : `${num(h, p.total)} of ${num(h, p.amount)}${unit} ${when}`;
 }
+/** The same, short, for widgets: "2/3", "1h/2h"; "0" with a quota of 0. @param {Habit} h */
+export const progressShort = (h, p) => p.amount === 0 ? num(h, p.total) : `${num(h, p.total)}/${num(h, p.amount)}`;
 /** "5 weeks", "1 day". @param {number} n @param {Per} per */
 export const periods = (n, per) => `${commas(n)} ${per}${n === 1 ? "" : "s"}`;
 

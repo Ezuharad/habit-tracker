@@ -1,11 +1,11 @@
 // What every tap does (data-act), and the keyboard.
 import { tapAdds } from "../shared/rules.js";
-import { data } from "./data.js";
+import { LAUNCH, data } from "./data.js";
 import { amountSheet, timerSheet } from "./amount-sheet.js";
 import { daySheet } from "./day-sheet.js";
 import { deleteHabit, habitForm } from "./habit-form.js";
 import { $, targetOf, today } from "./helpers.js";
-import { addTo, habitById, redo, undo } from "./model.js";
+import { addTo, habitById, madeAlready, redo, undo } from "./model.js";
 import { changed, monthBy, render, setEdit, state } from "./render.js";
 import { settingsSheet } from "./settings.js";
 import { toast } from "./sheets.js";
@@ -36,6 +36,14 @@ export const actions = {
   day: n => { if (data.habits.length) daySheet(Number(n)); },
   pick: id => { state.only = state.only === id ? null : id; render(); },
 };
+
+// Opened by a widget's +: say what it logged, or ask (called once at start).
+export function initLaunch() {
+  if (!LAUNCH) return;
+  const x = LAUNCH.logged, h = x && habitById(x.id);
+  if (h) { madeAlready(x); toast(changed(h), undo); }
+  if (LAUNCH.ask) actions.habit(LAUNCH.ask);
+}
 
 // Every tap goes through here (called once at start).
 export function initTaps() {

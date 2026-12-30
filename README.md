@@ -7,7 +7,26 @@ A habit tracker for [Scriptable](https://scriptable.app) on iPhone, a sibling of
 - **History:** a calendar with a dot for each habit done (a ring for habits to break). Tap a habit under it for only that one, with its streaks. Tap a day to fill in or correct it.
 - **Vacations** (Settings): pick the dates and the habits to protect. A period a vacation touches is skipped if it was missed, and still counts if it went well. They can be added afterwards.
 
-There's no installer, Software Update or widget yet. The built script is `dist/Habit Tracker.js`. Data is in `iCloud Drive/Scriptable/HabitTracker/data.json`, with a backup copy made on each launch.
+## Widgets
+
+Home Screen (small, medium, large) and Lock Screen widgets show each habit's progress and streak. The widget's Parameter picks habits: a name shows that habit by itself, several with commas between them (`Reading, Smoking`) show only those, and nothing shows all of them, as many as fit.
+
+- **Medium and large:** the **+** by a habit opens the app and logs it (with Undo), or asks for the amount if that's what a tap does. Tapping anywhere else only opens the app.
+- **Small:** iOS allows one link, so a small widget with one habit logs it when tapped, and one with several opens the app.
+- **Lock Screen:** a tap opens the app.
+
+## Logging without opening the app
+
+Scriptable's widgets can't do anything in place, but a Shortcut can run the script in the background. In the Shortcuts app:
+
+1. New shortcut → add Scriptable's **Run Script** action, and pick this script.
+2. Set its **Parameter** to a habit's name (`Exercise`), or a name and an amount (`Reading 20`, `Guitar 1h 30m`). Leave **Run In App** off.
+3. Optionally add **Show Notification** with the action's result, which says "Exercise · 2 of 3 this week".
+4. Put it on the Home Screen with the Shortcuts widget or as an icon, or use it from the Action button, an NFC tag or Siri.
+
+Without an amount it logs what a tap adds; a habit that asks needs the amount. iOS decides when widgets redraw, so they can take a while to show what a Shortcut logged.
+
+There's no installer or Software Update yet. The built script is `dist/Habit Tracker.js`. Data is in `iCloud Drive/Scriptable/HabitTracker/data.json`, with a backup copy made on each launch.
 
 ## Develop
 
@@ -27,6 +46,6 @@ In the mock, or with a keyboard: Ctrl+Z and Ctrl+Y undo and redo logging, Escape
 |---|---|
 | `src/shared/` | Quota and streak rules, data model |
 | `src/page/` | The app inside the web view |
-| `src/script/` | The Scriptable side: files, the web view, name and version |
+| `src/script/` | The Scriptable side: files, the web view, widgets, Shortcuts, name and version |
 | `scripts/` | Build, comment stripper, screenshots |
 | `mock/` | This app's part of the shared interactive mock |

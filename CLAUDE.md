@@ -24,6 +24,9 @@ The name is a placeholder: `NAME` and `FOLDER` in `src/script/config.js` (the bu
 - What a tap does is `habit.tap` (`tapAdds()` in `shared/rules.js`): an amount, 0 = ask, absent = the default for its `count`.
 - `data.habits` keeps habits to build before habits to break (`sortHabits`); dragging (`page/drag.js`, from Gudget) reorders within a kind.
 - A timer is only its start time (`habit.timer`); its minutes go on the day it started.
+- How the script was started decides what it does (`script/main.js`): widget, Shortcut text (`shared/log.js`), a widget's + (`?log=<id>`), or the app.
+- data.json can change while the app is open (a Shortcut). `script/app.js` checks before handling each message from the page and redraws from the file; always write through `saveData`.
+- Widgets (`script/widget.js`): links on parts only work in medium and large. Fixed widths, and no padding on fixed-size stacks. Scriptable can't make buttons that act in place, or reload widgets.
 - Data model: `src/shared/types.d.ts`. Old files must keep loading (defaults in `page/data.js`).
 
 ## The owner's preferences
