@@ -8,7 +8,8 @@
 const fs = require("fs");
 const { chromium } = require("playwright");
 const { FIXED_NOW } = require("./fixtures");
-const { bundle, SCRIPT_ENTRY, OUT } = require("../scripts/build");
+const { bundle, SCRIPT_ENTRY, OUT, TEST_KEYS } = require("../scripts/build");
+const { signRelease } = require("../src/shared/verify.js");
 
 // The app as the tests run it: bundled fresh from src/ (with comments), or
 // the built copy in dist/.
@@ -18,7 +19,8 @@ const readScript = script => script === SCRIPT_PATH ? (fresh = fresh || bundle()
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const DATA = "/docs/HabitTracker/data.json";
+const DATA = "/docs/Groutine/data.json";
+const SCRIPT_FILE = "/docs/Groutine.js";
 // iPhone 13 mini, in points.
 const MINI = { width: 375, height: 812 };
 
@@ -30,7 +32,8 @@ function launchBrowser() {
 // Install Scriptable stand-ins as globals. Returns the shared state they use.
 //   run: how the script was started ({ widget: { family, parameter } }, { shortcut: text } or { query: {…} })
 function installScriptable(data, run = {}) {
-  const ctx = { saved: null, html: null, page: null, files: {}, output: null, widget: null };
+  const ctx = { saved: null, html: null, page: null, files: {}, output: null, widget: null, release: run.release || null, requested: [] };
+  ctx.files[SCRIPT_FILE] = "// the script as installed";
   if (data != null) ctx.files[DATA] = JSON.stringify(data);
   const fm = {
     documentsDirectory: () => "/docs",
@@ -41,12 +44,26 @@ function installScriptable(data, run = {}) {
     downloadFileFromiCloud: async () => {},
     readString: p => ctx.files[p],
     writeString(p, s) { ctx.files[p] = s; if (p === DATA) ctx.saved = JSON.parse(s); },
+    write(p, data) { ctx.files[p] = Buffer.from(data.toBase64String(), "base64").toString("utf8"); },
+  };
+  // What Software Update downloads from GitHub: run.release is { status?,
+  // code, sig? }, or null for no internet.
+  globalThis.Request = class {
+    constructor(url) { this.url = url; }
+    async load() {
+      if (!this.url.startsWith("https://github.com/")) throw new Error("unexpected request " + this.url);
+      if (!ctx.release) throw new Error("The Internet connection appears to be offline.");
+      ctx.requested.push(this.url);
+      const sig = this.url.endsWith(".sig"), text = sig ? ctx.release.sig : ctx.release.code;
+      this.response = { statusCode: sig && !text ? 404 : ctx.release.status || 200 };
+      return textData(text || "Not Found");
+    }
   };
   globalThis.FileManager = { iCloud: () => fm, local: () => fm };
   // Short waits are sped up; long ones (the "is the page still there?" checks) run in real time.
   globalThis.Timer = { schedule: (ms, repeat, fn) => setTimeout(fn, ms >= 1000 ? ms : Math.min(ms, 20)) };
-  globalThis.Script = { name: () => "app", complete() {}, setWidget(w) { ctx.widget = w; }, setShortcutOutput(v) { ctx.output = v; } };
-  globalThis.URLScheme = { forRunningScript: () => "scriptable:///run/Habit%20Tracker" };
+  globalThis.Script = { name: () => "Groutine", complete() {}, setWidget(w) { ctx.widget = w; }, setShortcutOutput(v) { ctx.output = v; } };
+  globalThis.URLScheme = { forRunningScript: () => "scriptable:///run/Groutine" };
   globalThis.Device = { screenSize: () => run.screen || MINI };
   globalThis.config = { runsInWidget: !!run.widget, widgetFamily: run.widget ? run.widget.family : null, runsWithSiri: false };
   globalThis.args = { widgetParameter: run.widget ? run.widget.parameter || null : null, shortcutParameter: run.shortcut ?? null, queryParameters: run.query || {} };
@@ -65,6 +82,33 @@ function installScriptable(data, run = {}) {
     }
   };
   return ctx;
+}
+
+// Scriptable's Data, for text: what Request.load() gives and FileManager.write() takes.
+// toRawString() guesses the encoding like Scriptable on iOS 27: text with
+// no byte above 127 is read as UTF-7, where "+…-" is base64 for UTF-16
+function textData(text) {
+  const buf = Buffer.from(text, "utf8");
+  const ascii = buf.every(b => b < 128);
+  return { toRawString: () => ascii ? fromUtf7(text) : text, toBase64String: () => buf.toString("base64"), getBytes: () => [...buf] };
+}
+function fromUtf7(s) {
+  return s.replace(/\+([A-Za-z0-9+/]*)-?/g, (m, b64) => {
+    if (!b64) return m.endsWith("-") ? "+" : m;
+    const bytes = Buffer.from(b64, "base64"), units = [];
+    for (let i = 0; i + 1 < bytes.length; i += 2) units.push((bytes[i] << 8) | bytes[i + 1]);
+    return String.fromCharCode(...units);
+  });
+}
+
+// A release signed with the test keys (test/keys/), which the bundled app
+// accepts: { code, sig }. Signing takes a moment (SLH-DSA), so it's cached.
+const TEST_SECRET = JSON.parse(fs.readFileSync(TEST_KEYS, "utf8")).secret;
+const sigCache = new Map();
+function signed(code, secret = TEST_SECRET) {
+  const k = code + "\0" + secret.ed25519 + secret.slhdsa;
+  if (!sigCache.has(k)) sigCache.set(k, signRelease(new Uint8Array(Buffer.from(code, "utf8")), secret));
+  return { code, sig: sigCache.get(k) };
 }
 
 // Minimal ListWidget / WidgetStack / Color stand-ins that record the layout
@@ -152,8 +196,8 @@ function widgetToHTML(w, family, screenWidth = 375) {
 }
 
 // Start the app and open its page in Chromium.
-async function openApp(browser, { data, colorScheme = "light", script = SCRIPT_PATH, now = FIXED_NOW, query } = {}) {
-  const ctx = installScriptable(data, { query });
+async function openApp(browser, { data, colorScheme = "light", script = SCRIPT_PATH, now = FIXED_NOW, query, release } = {}) {
+  const ctx = installScriptable(data, { query, release });
   frozen(() => new AsyncFunction(readScript(script))()).catch(e => ctx.scriptError = e);
   while (!ctx.html && !ctx.scriptError) await sleep(5);
   if (ctx.scriptError) throw ctx.scriptError;
@@ -181,4 +225,4 @@ async function openApp(browser, { data, colorScheme = "light", script = SCRIPT_P
   };
 }
 
-module.exports = { SCRIPT_PATH, DIST_PATH, readScript, launchBrowser, openApp, runScript, buildWidget, widgetToHTML, sleep, DATA };
+module.exports = { SCRIPT_PATH, DIST_PATH, readScript, launchBrowser, openApp, runScript, buildWidget, widgetToHTML, sleep, DATA, SCRIPT_FILE, signed, textData };

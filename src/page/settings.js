@@ -1,11 +1,12 @@
-// Settings: vacations, the first day of the week, and the version.
+// Settings: vacations, the first day of the week, and About (update.js).
 import { dayNum, ymd } from "../shared/rules.js";
 import { save } from "./bridge.js";
-import { BUILD, VER, data } from "./data.js";
+import { data } from "./data.js";
 import { $, esc, today, uid, words } from "./helpers.js";
 import { I } from "./icons.js";
 import { color, render } from "./render.js";
 import { openSheet, toast } from "./sheets.js";
+import { aboutHTML, mountAbout } from "./update.js";
 
 /** @typedef {import("../shared/types").Vacation} Vacation */
 
@@ -23,9 +24,8 @@ export function settingsSheet() {
       ${list.length ? `<div class="group">${list.map(v => `<button class="set-row" data-vac="${v.id}"><span>${range(v)}</span><span class="val">${v.habits.length} habit${v.habits.length === 1 ? "" : "s"}</span>${I.disc}</button>`).join("")}</div>` : ""}
       ${data.habits.length ? `<button class="add-btn${list.length ? "" : " first"}" id="addvac">Add Vacation</button>` : ""}
       <div class="form-title">Week starts on</div>
-      <div class="seg">${["Sunday", "Monday"].map((n, i) => `<button data-ws="${i}" class="${(data.settings.weekStart || 0) === i ? "on" : ""}">${n}</button>`).join("")}</div>
-      <div class="form-title">About</div>
-      <div class="group"><div class="set-row"><span>Version</span><span class="val" id="ver">${esc(VER)} (${esc(BUILD)})</span></div></div>`;
+      <div class="seg">${["Sunday", "Monday"].map((n, i) => `<button data-ws="${i}" class="${(data.settings.weekStart || 0) === i ? "on" : ""}">${n}</button>`).join("")}</div>${aboutHTML()}`;
+    mountAbout(sheet);
   };
   draw(); live(draw);
   $("#done", sheet).onclick = close;

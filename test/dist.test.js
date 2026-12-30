@@ -14,9 +14,10 @@ after(async () => { await browser.close(); });
 test("dist: up to date, with the icon and stamp lines and no comments", () => {
   const dist = fs.readFileSync(DIST_PATH, "utf8");
   assert.equal(dist, build(), "run npm run build");
-  const [icon, stamp, ...rest] = dist.split("\n");
+  const [icon, stamp, licence, ...rest] = dist.split("\n");
   assert.match(icon, /^\/\/ icon-color: \S+; icon-glyph: \S+;$/);
   assert.ok(stamp.startsWith(`// ${NAME} `)); assert.match(stamp, / \d+\.\d+\.\d+ · build \d+ · [0-9a-f]{7}$/);
+  assert.match(licence, /MIT License/);
   assert.ok(!rest.some(l => /^\s*\/\//.test(l)));
 });
 

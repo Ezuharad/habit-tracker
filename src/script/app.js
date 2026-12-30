@@ -1,6 +1,7 @@
 // The app: its page in a web view, and the messages from it.
 import { buildHTML } from "./page.js";
 import { changedElsewhere, loadData, saveData } from "./storage.js";
+import { UPDATE } from "./update.js";
 
 /** Shows the app; done when it's closed. @param {import("../shared/types").Launch | null} launch */
 export async function runApp(launch) {
@@ -80,6 +81,16 @@ export async function runApp(launch) {
       try { m = JSON.parse(msg); } catch (e) { console.error(e); continue; }
       if (m.type === "save") {
         try { saveData(m.data); } catch (e) { console.error(e); }
+      } else if (m.type === "update") {
+        // A request the page waits for (ask() in page/bridge.js).
+        let reply;
+        try { reply = { id: m.id, ok: true, result: await UPDATE.handle(m.op) }; }
+        catch (e) {
+          const error = e && e.error_code ? e : { error_code: "SCRIPT", error_message: String((e && e.message) || e) };
+          reply = { id: m.id, ok: false, error };
+        }
+        try { await wv.evaluateJavaScript(`__reply(${JSON.stringify(reply).replace(/</g, "\\u003c")})`, false); }
+        catch (e) { console.error(e); }
       }
     }
   })();

@@ -263,3 +263,4 @@ body.edit .ans{pointer-events:none}
 .three>div{min-width:0}
 .three .unit{font-size:13px;font-weight:400;align-self:flex-end;margin-bottom:3px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .wrote{color:var(--green);display:flex}
+.set-row .val.danger{color:var(--red)}

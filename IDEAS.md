@@ -39,10 +39,10 @@ or text answers, a tab of its own, and answers on History's calendar.
 0.8.0: the owner wanted the journal kept off the habits' calendar, with a calendar of its own (a switch in
 History), and the tabs in the order Habits, History, Journal.
 
+1.0.0: named Groutine by the owner, with an installer and Software Update like Gudget's.
+
 ## Next
-- Name (the owner is thinking about it). Change NAME and FOLDER in src/script/config.js, and
-  mock/plugin.js, before it goes on a phone.
-- Installer, Software Update and releases, like Gudget.
+- Try it on the phone: widgets, Shortcuts, Software Update.
 
 ## Later
 - Journal: answering from a Shortcut.

@@ -2,7 +2,8 @@
 // Today is Friday, Nov 20, 2026 (fixtures.js).
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
-const { launchBrowser, openApp, sleep, DATA } = require("./harness");
+const { launchBrowser, openApp, sleep, DATA, SCRIPT_FILE, signed } = require("./harness");
+const { newReleaseKeys } = require("../src/shared/verify.js");
 const { d, makeData } = require("./fixtures");
 
 let browser;
@@ -488,4 +489,43 @@ test("journal: a month of numbers is a box and whisker plot, from five answers o
     const outside = await page.$$eval("#stats *", els => els.filter(e => { const b = e.getBoundingClientRect(), s = document.querySelector("#stats").getBoundingClientRect(); return b.left < s.left || b.right > s.right; }).length);
     assert.equal(outside, 0, "inside the card");
   }, { data: { ...makeData(), questions } });
+});
+
+const release = (version, build, extra = "") => ({ code: `// icon-color: orange; icon-glyph: fire;\n// Groutine ${version} · build ${build} · abcdef1\n${extra}` });
+const openAbout = async (page, sheet, want) => { await page.click('[data-act="settings"]'); const v = sheet().locator("#updval"); await v.filter({ hasText: want }).waitFor({ timeout: 20000 }); return v; };
+const newCode = release("9.9.9", 99999, "new code").code;
+
+test("software update: up to date, or couldn't check", async () => {
+  await withApp(async ({ page, sheet, ctx }) => {
+    await openAbout(page, sheet, "Up to date");
+    assert.deepEqual(ctx.requested, ["https://github.com/Ezuharad/habit-tracker/releases/latest/download/Groutine.js"]);
+    // Redrawing the sheet keeps the answer.
+    await sheet().locator('[data-ws="1"]').click(); assert.equal(await sheet().locator("#updval").innerText(), "Up to date");
+  }, { release: release("0.1.0", 1) });
+  for (const r of [null, { status: 404, code: "Not Found" }, { code: "<html>not a script</html>" }, signed(newCode.replace("Groutine", "Gudget"))])
+    await withApp(({ page, sheet }) => openAbout(page, sheet, "Couldn't check"), { release: r });
+});
+
+test("software update: a newer build is installed over the script, keeping a backup and the data", () => withApp(async ({ page, sheet, ctx, saved }) => {
+  await openAbout(page, sheet, "9.9.9 available");
+  await sheet().locator("#update").click(); await settle();
+  await sheet().locator("#yes").click();
+  await page.getByText("Groutine 9.9.9 is installed").waitFor(); await settle();
+  assert.equal(ctx.files[SCRIPT_FILE], newCode);
+  assert.equal(ctx.files["/docs/Groutine/script-backup.js"], "// the script as installed");
+  assert.ok(ctx.requested.includes("https://github.com/Ezuharad/habit-tracker/releases/download/v9.9.9/Groutine.js.sig"));
+  await sheet().locator("#ok").click(); await settle(); await page.keyboard.press("Escape"); await settle();
+  await row(page, "h1").click(); assert.equal(by(await saved(), "h1").days[d(20)], 1, "logging still works");
+}, { release: signed(newCode) }));
+
+test("software update: a newer build that isn't signed with the owner's keys is blocked", async () => {
+  const other = newReleaseKeys().secret, good = signed(newCode);
+  for (const r of [{ code: newCode }, { code: newCode + "evil()", sig: good.sig }, signed(newCode, other),
+    { code: newCode, sig: JSON.stringify({ ...JSON.parse(good.sig), slhdsa: JSON.parse(signed(newCode, other).sig).slhdsa }) }])
+    await withApp(async ({ page, sheet, ctx }) => {
+      await openAbout(page, sheet, "Not signed");
+      await sheet().locator("#update").click(); await settle();
+      assert.match(await sheet().locator(".as-msg").innerText(), /Update blocked/);
+      assert.equal(ctx.files[SCRIPT_FILE], "// the script as installed");
+    }, { release: r });
 });

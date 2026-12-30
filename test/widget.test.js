@@ -11,17 +11,17 @@ after(async () => { await browser.close(); });
 
 const texts = n => n.k === "text" ? [n.t] : (n.kids || []).flatMap(texts);
 const links = n => [...(n.k !== "widget" && n.url ? [n.url] : []), ...(n.kids || []).flatMap(links)];
-const LOG = "scriptable:///run/Habit%20Tracker?log=";
+const LOG = "scriptable:///run/Groutine?log=";
 
 test("widgets: streaks, and a + for each habit in medium and large", async () => {
   const large = await buildWidget(makeData(), "large");
   assert.deepEqual(texts(large).filter(t => t !== "●"), ["Exercise", "2/3", "2", "Reading", "40/100", "0", "Guitar", "1h 45m/1h 30m", "1", "Smoking", "0", "7", "Takeout", "2/2", "2"]);
   assert.deepEqual(links(large), ["h1", "h2", "h3", "h4", "h5"].map(id => LOG + id));
-  assert.equal(large.url, "scriptable:///run/Habit%20Tracker");
+  assert.equal(large.url, "scriptable:///run/Groutine");
   assert.equal(links(await buildWidget(makeData(), "medium")).length, 3);
   const small = await buildWidget(makeData(), "small");
   assert.deepEqual(links(small), [], "small widgets have only one link");
-  assert.equal(small.url, "scriptable:///run/Habit%20Tracker");
+  assert.equal(small.url, "scriptable:///run/Groutine");
 });
 
 test("widgets: the Parameter picks one habit, or several in that order", async () => {
@@ -36,7 +36,7 @@ test("widgets: the Parameter picks one habit, or several in that order", async (
 test("lock screen widgets: only open the app", async () => {
   for (const family of ["accessoryInline", "accessoryCircular", "accessoryRectangular"]) for (const p of [null, "Exercise", "Nope"]) {
     const w = await buildWidget(makeData(), family, p);
-    assert.ok(texts(w).length, family); assert.equal(w.url, "scriptable:///run/Habit%20Tracker"); assert.deepEqual(links(w), []);
+    assert.ok(texts(w).length, family); assert.equal(w.url, "scriptable:///run/Groutine"); assert.deepEqual(links(w), []);
   }
   assert.deepEqual(texts(await buildWidget(makeData(), "accessoryCircular")), ["1/3"]);
 });

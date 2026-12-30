@@ -3,14 +3,19 @@
 import { makeSample } from "/app/sample-data.js";
 
 export default {
-  title: "Habit Tracker",
-  dataPath: "HabitTracker/data.json",
+  title: "Groutine",
+  dataPath: "Groutine/data.json",
   tile: ["#ffb340", "#ff9500"],
   note: "Data stays in this browser.",
   sampleLabel: "Load sample habits and journal",
   sampleLog: "Loaded sample habits and journal",
   sample: now => makeSample(now),
   empty: () => ({ data: { version: 1, habits: [], questions: [], vacations: [], settings: {} } }),
+  // Software Update's pretend release, signed with the test keys by mock/server.js.
+  signRelease: async code => {
+    const r = await fetch("/sign-release", { method: "POST", body: code });
+    return r.ok ? r.text() : null;
+  },
   widgets: true,
   widgetParamPlaceholder: "(all habits)",
   widgetParams: d => (d.habits || []).map(h => h.name),

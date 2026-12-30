@@ -1,6 +1,6 @@
-# Habit Tracker (working name)
+# Groutine
 
-A habit tracker for [Scriptable](https://scriptable.app) on iPhone, a sibling of [Gudget](https://github.com/Ezuharad/envelope-budget). Each habit has a quota: habits to **build** fill it, habits to **break** stay within it.
+A habit tracker and journal for [Scriptable](https://scriptable.app) on iPhone, a sibling of [Gudget](https://github.com/Ezuharad/envelope-budget). Each habit has a quota: habits to **build** fill it, habits to **break** stay within it.
 
 - **Habits:** tap one to log it. What a tap does is set for each habit: it adds a set amount, or asks for one (starting from the last). At first, habits that count *times* add one, and ones that count *time* or a *custom unit* (pages, miles) ask. Time can also be timed: Start Timer, then tap the habit again to add the time (or correct or discard it). Hold a habit until they jiggle to rearrange them (within Build or Break), tap one to edit it, or ⊖ to delete it; Done stops.
 - **Journal:** your own questions, answered for today (or an earlier day with ‹ ›). Each is answered with a **range** (from 0 or 1, up to 10), a **choice** from your own options (pick one, or pick several), a **number** (with a unit if you like), **yes/no** or **text**. Answers save as you go; tap a picked one again to clear it. Hold a question to rearrange, edit or delete, as with habits. How it's answered can't change once there are answers, except from picking one to picking several. An option you remove stays on the days it was picked.
@@ -27,17 +27,26 @@ Scriptable's widgets can't do anything in place, but a Shortcut can run the scri
 
 Without an amount it logs what a tap adds; a habit that asks needs the amount. iOS decides when widgets redraw, so they can take a while to show what a Shortcut logged.
 
-There's no installer or Software Update yet. The built script is `dist/Habit Tracker.js`. Data is in `iCloud Drive/Scriptable/HabitTracker/data.json`, with a backup copy made on each launch.
+## Install on the phone
+
+1. On the iPhone, download [the installer](https://github.com/Ezuharad/habit-tracker/releases/latest/download/Install.Groutine.js) and save it in **iCloud Drive → Scriptable**.
+2. Run **Install.Groutine** in Scriptable. It downloads the newest release, checks it's signed with the owner's keys, and saves it as the script **Groutine**. Then the installer can be deleted.
+3. Open **Groutine**.
+
+**Updating:** Settings → About → Software Update looks for a newer release and installs it when tapped, only if it's signed with the owner's keys. The old copy is kept as `Groutine/script-backup.js`. Close the app and open it again to use the new version.
+
+Data is in `iCloud Drive/Scriptable/Groutine/data.json`, with a backup copy made on each launch. It never leaves iCloud.
 
 ## Develop
 
-Requires Node 18+. The mock needs [`scriptable-mock`](../scriptable-mock) next to this folder.
+Requires Node 18+. The mock needs [`scriptable-mock`](https://github.com/Ezuharad/scriptable-mock) next to this folder.
 
 ```sh
 npm install
 npx playwright install chromium   # one time
 npm run mock                      # try it at http://localhost:4175
 npm test                          # build, type check and tests
+npm run sign                      # sign dist/ for a release
 npm run screenshots               # every screen, light and dark, in screenshots/
 ```
 
@@ -45,8 +54,13 @@ In the mock, or with a keyboard: Ctrl+Z and Ctrl+Y undo and redo logging and ans
 
 | | |
 |---|---|
+| `src/installer/` | The installer |
 | `src/shared/` | Quota and streak rules, data model |
 | `src/page/` | The app inside the web view |
 | `src/script/` | The Scriptable side: files, the web view, widgets, Shortcuts, name and version |
 | `scripts/` | Build, comment stripper, screenshots |
 | `mock/` | This app's part of the shared interactive mock |
+
+### Releasing
+
+Bump `VERSION` (`src/script/config.js`), `npm test`, `npm run sign`, commit (with `dist/` and its `.sig`), tag `vX.Y.Z` and push with the tag. `.github/workflows/release.yml` checks that the file is built from that commit, matches the tag and is signed, then makes the release that Software Update downloads. Signing works as in [Gudget](https://github.com/Ezuharad/envelope-budget#releasing), with the same keys: they stay on the owner's computer.

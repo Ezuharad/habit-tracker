@@ -1,4 +1,4 @@
-# Habit tracker — notes for Claude
+# Groutine — notes for Claude
 
 Runs in **Scriptable** on the owner's iPhone 13 mini. Built the same way as its siblings `../envelope-budget` (Gudget) and `../giftcard-wallet` (Goucher); when in doubt, do what Gudget does. README.md has the features and commands, IDEAS.md what's decided and what's next.
 
@@ -8,7 +8,10 @@ Runs in **Scriptable** on the owner's iPhone 13 mini. Built the same way as its 
 3. `npm run screenshots` and look at the PNGs, light and dark, for anything visual.
 4. Bump `VERSION` (`src/script/config.js`) only for changes the owner can see. They aren't a developer: keep explanations plain.
 
-The name is a placeholder: `NAME` and `FOLDER` in `src/script/config.js` (the build reads them), `mock/plugin.js` and the docs. FOLDER must be settled before the app is on a phone.
+The app is **Groutine**; the repository is `habit-tracker`. `NAME` and `FOLDER` (`src/script/config.js`) must never change: phones have data there.
+
+## Releasing
+README.md has the steps; the repo is public (no personal data in code, tests, docs or commits). `npm run sign` needs the owner's keys in `~/.config/gudget/release-keys.json`, shared with Gudget; **never** copy the private keys into the repo or CI. The stamp line's format and `src/shared/verify.js` can't change without old versions still being able to read them. Only a higher build number (commits that changed `src/`, `scripts/` or the lockfile) counts as newer, so never rewrite pushed history.
 
 ## Rules
 - `src/page/` and `src/script/` never import each other (except `styles.css`); both may use `src/shared/`.

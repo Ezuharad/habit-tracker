@@ -7,6 +7,8 @@ declare global {
     __boot: Boot;
     /** Called by the Scriptable side to wait for the page's next message. */
     __wait: () => void;
+    /** The Scriptable side's answer to a request (ask() in page/bridge.js). */
+    __reply: (reply: { id: number; ok: boolean; result?: any; error?: any }) => void;
     /** Set once the page has been drawn on screen (see page/main.js). */
     __painted?: boolean;
   }
