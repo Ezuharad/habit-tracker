@@ -123,6 +123,8 @@ transition:all .25s;z-index:60;white-space:nowrap;pointer-events:none}
 .streak div{display:flex;align-items:center;justify-content:center;gap:2px;font-size:20px;font-variant-numeric:tabular-nums}
 .streak svg{width:20px;height:20px}
 .streak small{display:block;font-size:11px;color:var(--sec);white-space:nowrap}
+.core{fill:var(--card);opacity:.55}
+.lit .core{fill:#FFD60A;opacity:1}
 .streak.lit svg,.fl.lit{color:var(--orange)}.streak.lit b{color:var(--label)}
 .toast.with-undo{display:flex;align-items:center;gap:14px;pointer-events:auto;width:max-content}
 .toast span{overflow:hidden;text-overflow:ellipsis}
