@@ -27,7 +27,7 @@ function inPlace(fn) {
 export const actions = {
   tab: id => {
     if (state.tab === id) return;
-    state.tab = id; state.month = state.sel = null; state.back = 0; setEdit(false); view.style.minHeight = "";
+    state.tab = id; state.month = null; setEdit(false); view.style.minHeight = "";
     render(); scrollTo(0, 0);
   },
   habit: id => {
@@ -43,13 +43,7 @@ export const actions = {
   settings: () => settingsSheet(),
   month: by => monthBy(Number(by)),
   day: n => { if (data.habits.length) daySheet(Number(n)); },
-  hview: id => inPlace(() => { state.hview = id; state.month = state.sel = null; state.back = 0; render(); }),
-  period: key => {
-    const [id, a] = key.split(":"), s = state.sel;
-    state.sel = s && s.id === id && s.a === Number(a) ? null : { id, a: Number(a) };
-    render();
-  },
-  pick: id => inPlace(() => { state.only = state.only === id ? null : id; state.sel = null; render(); }),
+  pick: id => inPlace(() => { state.only = state.only === id ? null : id; render(); }),
 };
 
 // Opened by a widget's +: say what it logged, or ask (called once at start).
@@ -72,7 +66,7 @@ export function initTaps() {
 }
 
 // For the mock on a computer (or an iPad's keyboard): undo and redo, Escape
-// closes the sheet on top, arrows go back and forward in History.
+// closes the sheet on top, arrows change History's month.
 export function initKeys() {
   document.addEventListener("keydown", e => {
     const layer = [.../** @type {any} */ (document.querySelectorAll(".layer:not(.closing)"))].pop();

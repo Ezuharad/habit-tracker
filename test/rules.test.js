@@ -103,18 +103,13 @@ test("words", () => {
   assert.equal(r.progressText(h, r.progress(data(h), h, T)), "None today");
 });
 
-test("score: a week or month against the quota, by days or weeks that went well, or only the amount", () => {
-  const W = r.periodOf(T, "week"), M = r.periodOf(T, "month");
-  const sc = (h, view, [a, b], v) => { const x = r.score(data(h, v), h, view, a, b, T); return [x.state, r.scoreText(h, x)]; };
-  assert.deepEqual(sc(habit("build", 3, "week", { [d(16)]: 2 }), "week", W), ["part", "2 of 3 times"]);
-  assert.deepEqual(sc(habit("break", 1, "week", { [d(16)]: 2 }), "week", W), ["over", "2 of 1 time"]);
-  // Daily, this week: 15–19 are over, today isn't, tomorrow is to come.
-  assert.deepEqual(sc(habit("build", 1, "day", { [d(16)]: 1, [d(20)]: 1 }), "week", W), ["part", "2 of 7 days"]);
-  assert.deepEqual(sc(habit("break", 0, "day", { [d(16)]: 1 }), "week", W), ["part", "4 of 7 days"]);
-  assert.deepEqual(sc(habit("break", 0, "day", {}), "week", [W[0] - 7, W[1] - 7]), ["good", "7 of 7 days"]);
-  assert.deepEqual(sc(habit("build", 1, "day", {}), "week", [W[0] - 7, W[1] - 7], vac(d(8), d(14))), ["none", "Vacation"]);
-  // Weekly in a month: the weeks ending in November (7, 14, 21, 28).
-  assert.deepEqual(sc(habit("build", 1, "week", { [d(3)]: 1, [d(18)]: 1 }), "month", M), ["part", "2 of 4 weeks"]);
-  assert.deepEqual(sc(habit("build", 9, "month", { [d(16)]: 2 }), "week", W), ["amount", "2 times"]);
-  assert.deepEqual(sc(habit("build", 9, "month", {}), "month", r.periodOf(T - 40, "month")), ["none", "Not added yet"]);
+test("weekMet: only weekly quotas, by the quota at the time, and breaking only once the week is over", () => {
+  const W = r.periodOf(T, "week"), last = W.map(n => n - 7), met = (h, w) => r.weekMet(h, w[0], w[1], T);
+  assert.equal(met(habit("build", 1, "week", { [d(16)]: 1 }), W), true);
+  assert.equal(met(habit("build", 2, "week", { [d(16)]: 1 }), W), false);
+  assert.equal(met(habit("build", 1, "day", { [d(16)]: 1 }), W), false);
+  const b = habit("break", 1, "week", { [d(10)]: 1 });
+  assert.equal(met(b, W), false); assert.equal(met(b, last), true);
+  assert.equal(met(b, W.map(n => n - 28)), false, "before the habit");
+  b.quotas.push({ from: d(15), amount: 0, per: "week" }); assert.equal(met(b, last), true);
 });

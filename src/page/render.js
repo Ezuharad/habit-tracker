@@ -8,14 +8,11 @@ import { ofKind } from "./model.js";
 
 /** @typedef {import("../shared/types").Habit} Habit */
 
-// hview: History by day (a calendar), week or month.
-// back: how many pages back the week and month views are.
-// sel: the week or month tapped in them (a habit's id and a first day).
 // month: a day number in the month History shows (null = this month).
 // edit: jiggling, to rearrange, edit and delete habits.
 // only: the habit History is narrowed to, or null.
-/** @type {{ tab: "habits" | "history", hview: "day" | "week" | "month", month: number | null, back: number, sel: { id: string, a: number } | null, only: string | null, edit: boolean }} */
-export const state = { tab: "habits", hview: "day", month: null, back: 0, sel: null, only: null, edit: false };
+/** @type {{ tab: "habits" | "history", month: number | null, only: string | null, edit: boolean }} */
+export const state = { tab: "habits", month: null, only: null, edit: false };
 export const view = $("#view");
 
 /** Start or stop the jiggling (nothing is redrawn: a row may be under a finger). @param {boolean} on */

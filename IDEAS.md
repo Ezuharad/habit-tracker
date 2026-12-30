@@ -28,7 +28,8 @@ Added in 0.2.0, both asked for by the owner: rearranging like Gudget, and what a
 Added in 0.3.0: widgets with a + (it opens the app to log), and logging from Shortcuts without the app.
 Not tried on a phone yet: both, and what iOS does when a widget's + is tapped with the app already open.
 
-Added in 0.4.0: History by week and month, and a History that doesn't move when a habit is picked.
+0.4.0 added History by week and month; the owner had them removed in 0.5.0, for a check after each week.
+History no longer moves when a habit is picked.
 
 ## Next
 - Name (the owner is thinking about it). Change NAME and FOLDER in src/script/config.js, and

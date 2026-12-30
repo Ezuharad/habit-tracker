@@ -172,16 +172,15 @@ body.dragging .habit:not(.lifted){transition:transform .22s cubic-bezier(.2,.8,.
 .stepper b{min-width:26px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
 
 /* History */
-.month{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px}
+.month{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 8px}
 .month .icon{margin:0}.month .icon svg{width:20px;height:20px}
 .month .icon:disabled{color:var(--ter)}
-/* One size for every view and month: a calendar of six weeks. */
-.cal{padding:10px 8px;min-height:354px;display:flex;flex-direction:column}
-.hviews{margin:0 0 6px}
-.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+/* One size for every month: six weeks. */
+.cal{padding:10px 8px;min-height:354px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 16px;gap:3px}
+.wk{display:grid;place-items:center;color:var(--green)}
 .heads{font-size:11px;font-weight:600;color:var(--sec);text-align:center;margin-bottom:4px}
 .cell{height:50px;border-radius:9px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:5px;position:relative;font-size:15px;font-variant-numeric:tabular-nums}
-.cell:first-child{grid-column-start:var(--lead)}
 .cell .d{line-height:19px}
 .cell:disabled{color:var(--ter)}
 .cell.today{background:var(--label);color:var(--bg)}
@@ -202,44 +201,8 @@ body.dragging .habit:not(.lifted){transition:transform .22s cubic-bezier(.2,.8,.
 .three small{font-size:15px;font-weight:500;color:var(--sec);white-space:pre}
 .three span{font-size:13px;color:var(--sec)}
 .fl{display:inline-flex;color:var(--ter)}.fl svg{width:22px;height:22px}
-
-/* History by week and month */
-.pbody{flex:1;display:flex;flex-direction:column}
-.pgrid{display:grid;grid-template-columns:92px repeat(6,minmax(0,1fr));align-items:center;flex:none}
-.heads span{white-space:nowrap}
-.pgrid.heads span,.bheads span{font-size:10px}
-.pname{text-align:left;font-size:13px;line-height:15px;font-weight:500;padding:4px 6px;height:100%;display:flex;align-items:center;min-width:0}
-.pname span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-width:0;overflow-wrap:anywhere}
-.sq{height:40px;display:grid;place-items:center;position:relative}
-.sq span{width:28px;height:28px;border-radius:8px;background:var(--fill);position:relative;overflow:hidden;display:block}
-.sq i{position:absolute;left:0;right:0;bottom:0;background:var(--c)}
-.sq.part i{opacity:.6}
-.sq.over i{background:var(--red)}
-.sq svg{position:absolute;inset:4px;color:#fff}
-.sq.amount i{background:var(--c-gray);opacity:.5}
-.sq.none span{background:none;border:1.5px solid var(--sep)}
-.sq.now span{box-shadow:0 0 0 1.5px var(--card),0 0 0 3px var(--ter)}
-.sq.sel span,.sq.now.sel span{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--label)}
-.sq.away::after,.bar.away::after{content:"";position:absolute;left:50%;width:22px;margin-left:-11px;bottom:0;height:2.5px;border-radius:2px;background:var(--c-teal)}
-.readout{height:26px;padding-top:4px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
-.bars{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-top:20px}
-.bar{position:relative;display:flex;padding-bottom:6px}
-.plot{flex:1;position:relative;border-bottom:.5px solid var(--sep)}
-.plot i{position:absolute;left:18%;right:18%;bottom:0;min-height:2px;border-radius:5px 5px 0 0;background:var(--c);font-style:normal}
-.bar.none .plot i{display:none}
-.plot b{position:absolute;left:-14px;right:-14px;bottom:100%;margin-bottom:3px;text-align:center;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--label)}
-.bar.part .plot i{background:none}
-.bar.part .plot i::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--c);opacity:.45}
-.bar.over .plot i{background:var(--red)}.bar.amount .plot i{background:var(--c-gray)}
-.plot u{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--sec)}
-.bar.sel::before{content:"";position:absolute;inset:-18px 2px 0;border-radius:9px;background:var(--fill)}
-.bheads{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:4px 0 0}
 @media (prefers-color-scheme:dark){.seg button.on{background:#636366}}
 /* Long names and units: the name gives way first, then the amount. */
-.readout .dot{margin-right:6px}
-.readout .who{flex:0 1 auto;min-width:56px;overflow:hidden;text-overflow:ellipsis;margin-right:8px;color:var(--sec)}
-.readout .said{flex:0 0 auto;max-width:calc(100% - 80px);overflow:hidden;text-overflow:ellipsis}
-.readout .dot+.said{max-width:calc(100% - 20px)}
 .set-row .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .set-row .val.cut{max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .amount.long{font-size:26px;line-height:62px;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

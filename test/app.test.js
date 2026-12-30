@@ -182,7 +182,7 @@ test("history: marks per day, one habit's streaks, and changing a past day", () 
   assert.equal(await page.locator("#cal .cell").count(), 30);
   assert.equal(await cell(16).locator(".dots i").count(), 2);
   assert.equal(await cell(21).isDisabled(), true);
-  assert.equal(await page.locator('[aria-label="Later"]').isDisabled(), true);
+  assert.equal(await page.locator('[aria-label="Next month"]').isDisabled(), true);
   await page.locator(".hchip").first().click();
   assert.deepEqual(await page.locator(".three b").allTextContents(), ["2", "2", "2 of 2"]);
   assert.equal(await cell(10).locator("small").innerText(), "2");
@@ -310,50 +310,21 @@ test("logged by a Shortcut while the app is open: the app shows it and doesn't o
   assert.equal(by(now, "h1").days[d(20)], 1); assert.equal(by(now, "h5").days[d(20)], 1);
 }));
 
-test("history by week: squares for every habit, bars for one, amounts when tapped; the card never moves", () => withApp(async ({ page }) => {
-  const box = () => page.locator(".cal").evaluate(e => { const b = e.getBoundingClientRect(); return [b.top, b.height].map(Math.round).join(); });
+test("history: a check after each week that met a weekly quota, and the calendar never moves", () => withApp(async ({ page }) => {
+  const box = () => page.locator(".cal").evaluate(e => { const b = e.getBoundingClientRect(), c = e.querySelector(".cell").getBoundingClientRect(); return [b.top, b.height, c.width].map(Math.round).join(); });
+  const checks = () => page.$$eval(".wk", els => els.map(e => e.style.gridRowStart).join());
   await page.click('[data-act="tab"][data-id="history"]');
   const at = await box();
-  await page.locator(".hchip").first().click(); assert.equal(await box(), at, "picking a habit");
-  await page.click('[aria-label="Earlier"]'); assert.equal(await box(), at, "another month");
-  await page.locator(".hchip").first().click();
-  await page.click('[data-id="week"]'); assert.equal(await box(), at, "weeks");
-  assert.equal(await page.locator(".month b").innerText(), "Oct 11 – Nov 21");
-  assert.equal(await page.locator(".sq").count(), 30);
-  const sq = (h, i) => page.locator(`.sq[data-id^="${h}:"]`).nth(i);
-  const state = async l => (await l.getAttribute("class")).split(" ")[1];
-  assert.deepEqual(await Promise.all([3, 4, 5].map(async i => state(sq("h1", i)))), ["good", "good", "part"]);
-  assert.equal(await sq("h1", 0).isDisabled(), true, "before the habit");
-  await sq("h2", 5).click();
-  assert.equal(await page.locator(".readout").textContent(), "ReadingNov 15 – 21: 40 of 100 pages");
-  await sq("h4", 4).click();
-  assert.equal(await page.locator(".readout").textContent(), "SmokingNov 8 – 14: 6 of 7 days");
-  await page.locator(".pname").nth(1).click();
-  assert.equal(await box(), at, "bars");
-  assert.deepEqual(await page.locator(".bar b").allTextContents(), ["", "", "", "120", "0", "40"]);
-  assert.equal(await page.locator(".bar u").count(), 3);
-  await page.locator(".bar").nth(3).click();
-  assert.equal(await page.locator(".readout").textContent(), "Nov 1 – 7: 120 of 100 pages");
-  await page.click('[data-id="month"][data-act="hview"]'); assert.equal(await box(), at, "months");
-  assert.equal(await page.locator(".month b").innerText(), "Jun – Nov 2026");
-  assert.deepEqual((await page.locator(".bar b").allTextContents()).at(-1), "1/4", "weeks ending in November, to come included");
-  await page.keyboard.press("ArrowLeft");
-  assert.equal(await page.locator(".month b").innerText(), "Dec 2025 – May 2026");
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.equal(await checks(), "");
+  await page.locator(".hchip").nth(0).click(); assert.equal(await checks(), "1,2"); assert.equal(await box(), at);
+  await page.locator(".hchip").nth(1).click(); assert.equal(await checks(), "1");
+  await page.locator(".hchip").nth(3).click(); assert.equal(await checks(), "", "a daily habit");
+  await page.locator(".hchip").nth(4).click(); assert.equal(await checks(), "1,2", "breaking: not until the week is over");
+  await page.click('[aria-label="Previous month"]'); assert.equal((await box()).split(",").slice(0, 2).join(), at.split(",").slice(0, 2).join());
+  assert.equal(await checks(), "", "before the habit");
 }));
 
-test("history by week: the card is as tall as the calendar with up to seven habits", () => {
-  const data = makeData();
-  for (const id of ["x1", "x2"]) data.habits.push({ ...data.habits[4], id, name: "Another habit with a long name" });
-  return withApp(async ({ page }) => {
-    await page.click('[data-act="tab"][data-id="history"]');
-    const tall = () => page.locator(".cal").evaluate(e => e.offsetHeight), day = await tall();
-    await page.click('[data-id="week"]'); assert.equal(await tall(), day);
-    await page.locator(".sq:enabled").last().click(); assert.equal(await tall(), day);
-  }, { data });
-});
-
-test("long names, units and amounts stay inside the screen in a day, week or amount", () => {
+test("long names, units and amounts stay inside the screen", () => {
   const data = makeData();
   Object.assign(data.habits[1], { name: "Reading before going to bed", unit: "pages of a book" }); data.habits[1].days[d(18)] = 12345.5;
   return withApp(async ({ page, sheet }) => {
@@ -368,8 +339,5 @@ test("long names, units and amounts stay inside the screen in a day, week or amo
     await sheet().locator('[data-habit="h2"]').click(); await settle();
     assert.ok(await sheet().locator("#amt").evaluate(e => e.scrollWidth <= e.clientWidth && e.offsetHeight < 70), "the amount");
     await page.keyboard.press("Escape"); await settle(); await page.keyboard.press("Escape"); await settle();
-    await page.click('[data-act="hview"][data-id="week"]');
-    await page.locator('.sq[data-id^="h2:"]').last().click(); await inside(".readout", "all habits");
-    await page.locator(".hchip").nth(1).click(); await page.locator(".bar").last().click(); await inside(".readout", "one habit");
   }, { data });
 });
