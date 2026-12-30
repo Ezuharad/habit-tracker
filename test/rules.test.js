@@ -124,10 +124,20 @@ test("answerText: every type in words", () => {
 
 test("summary: a question's answers within some days", () => {
   const a = r.dayNum(d(1)), b = r.dayNum(d(30)), sum = q => r.summary(q, a, b);
-  assert.deepEqual(sum({ type: "number", answers: { [d(2)]: 7, [d(3)]: 8, [d(4)]: 8, "2026-10-31": 1 } }), { n: 3, avg: 7.7, low: 7, high: 8 });
+  assert.deepEqual(sum({ type: "number", answers: { [d(2)]: 7, [d(3)]: 8, [d(4)]: 8, "2026-10-31": 1 } }), { n: 3, avg: 7.7, low: 7, high: 8, nums: [7, 8, 8] });
   assert.deepEqual(sum({ type: "yesno", answers: { [d(2)]: true, [d(3)]: false, [d(4)]: true } }).counts.map(x => [x.name, x.days]), [["Yes", 2], ["No", 1]]);
   const options = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C", gone: true }, { id: "e", name: "E", gone: true }];
   assert.deepEqual(sum({ type: "choice", many: true, options, answers: { [d(2)]: ["a", "c"], [d(3)]: ["a"] } }).counts.map(x => [x.name, x.days]), [["A", 2], ["B", 0], ["C", 1]]);
   assert.deepEqual(sum({ type: "text", answers: { [d(2)]: "x" } }), { n: 1 });
   assert.deepEqual(sum({ type: "range", min: 1, max: 5, answers: {} }), { n: 0 });
+});
+
+test("boxOf and ticks: the box and whisker plot of a month's numbers", () => {
+  assert.deepEqual(r.boxOf([5, 1, 3, 2, 4]), { q1: 2, median: 3, q3: 4, from: 1, to: 5, out: [] });
+  assert.deepEqual(r.boxOf([1, 2, 3, 4, 30]), { q1: 2, median: 3, q3: 4, from: 1, to: 4, out: [30] });
+  assert.deepEqual(r.boxOf([7, 7, 7, 7, 7]), { q1: 7, median: 7, q3: 7, from: 7, to: 7, out: [] });
+  assert.deepEqual(r.ticks(5.5, 8.5), [5, 6, 7, 8, 9]);
+  assert.deepEqual(r.ticks(0, 1), [0, .5, 1]);
+  assert.deepEqual(r.ticks(7, 7), [6, 6.5, 7, 7.5, 8]);
+  assert.deepEqual(r.ticks(3200, 12345.5), [0, 5000, 10000, 15000]);
 });

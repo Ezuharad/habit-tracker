@@ -3,7 +3,7 @@
 //
 // The calendar keeps one size and place whichever month or habit is shown
 // (styles.css .cal), so nothing jumps while looking around.
-import { amountText, answerText, dayNum, num, onVacation, periodOf, periods, picked, quotaNow, streak, summary, weekMet, weekday, ymd } from "../shared/rules.js";
+import { amountText, answerText, boxOf, dayNum, num, onVacation, periodOf, periods, picked, quotaNow, streak, summary, ticks, weekMet, weekday, ymd } from "../shared/rules.js";
 import { data } from "./data.js";
 import { esc, today, words } from "./helpers.js";
 import { I } from "./icons.js";
@@ -46,6 +46,22 @@ export function historyHTML() {
       <div class="chips">${items.map(x => chipHTML(x, "kind" in x && x.kind === "break")).join("")}</div>
       ${only ? statsHTML(only) : asked ? summaryHTML(asked, a, b) : ""}`;
 }
+// Fewer answers than this don't make a box and whisker plot.
+const BOX_MIN = 5;
+/** A box and whisker plot along an axis, the median named. @param {number[]} nums */
+function boxHTML(nums) {
+  const b = boxOf(nums), marks = ticks(Math.min(...nums), Math.max(...nums)), a = marks[0], width = marks[marks.length - 1] - a;
+  const at = x => `${((x - a) / width * 100).toFixed(2)}%`, wide = (x, y) => `left:${at(x)};width:${((y - x) / width * 100).toFixed(2)}%`;
+  const say = x => (Math.round(x * 100) / 100).toLocaleString("en-US");
+  const spoken = `Median ${say(b.median)}, middle half ${say(b.q1)} to ${say(b.q3)}, whiskers ${say(b.from)} to ${say(b.to)}${b.out.length ? `, outliers ${b.out.map(say).join(", ")}` : ""}`;
+  // The median's name is kept from running off either side.
+  const near = (b.median - a) / width, side = near < .15 ? "start" : near > .85 ? "end" : "";
+  return `<div class="box" role="img" aria-label="${spoken}">
+          <div class="med ${side}" style="left:${at(b.median)}">Median ${say(b.median)}</div>
+          <div class="track">${marks.map(x => `<u style="left:${at(x)}"></u>`).join("")}<s style="${wide(b.from, b.to)}"></s><i style="${wide(b.q1, b.q3)}"></i><b style="left:${at(b.median)}"></b>${[...new Set(b.out)].map(x => `<em style="left:${at(x)}"></em>`).join("")}</div>
+          <div class="axis">${marks.map(x => `<span style="left:${at(x)}">${x.toLocaleString("en-US")}</span>`).join("")}</div>
+        </div>`;
+}
 // Options' colours, by their place in the question: an order that keeps
 // neighbours apart for colour-blind eyes too. Past the last, gray.
 const SLICES = ["blue", "orange", "purple", "green", "indigo", "pink", "teal"];
@@ -71,7 +87,7 @@ function summaryHTML(q, a, b) {
   return `<section class="hero stats" id="stats" style="--c:${color(q)}">
         <div class="hero-label">${words(a, { month: "long" })}${q.unit ? ` · ${esc(q.unit)}` : ""}</div>
         ${s.counts && !q.many ? pieHTML(q, s.counts, s.n) : s.counts ? s.counts.map(x => `<div class="tally"><span>${esc(x.name)}</span><div class="meter"><i style="width:${(x.days / s.n * 100).toFixed(1)}%"></i></div><b>${x.days}</b></div>`).join("")
-          : `<div class="three">${stat(s.avg, "average")}${stat(s.low, "lowest")}${stat(s.high, "highest")}</div>`}
+          : `<div class="three">${stat(s.avg, "average")}${stat(s.low, "lowest")}${stat(s.high, "highest")}</div>${q.type === "number" && s.n >= BOX_MIN ? boxHTML(s.nums) : ""}`}
       </section>`;
 }
 /** @param {{ id: string, name: string, color: string }} x */

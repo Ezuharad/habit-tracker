@@ -472,3 +472,18 @@ test("journal: a choice can take several options, and one with answers can chang
   assert.equal((await answers(saved)).q2, undefined);
   await page.keyboard.press("Control+z"); assert.equal(await card(page, "q2").locator("button.on").innerText(), "Calm");
 }));
+
+test("journal: a month of numbers is a box and whisker plot, from five answers on", () => {
+  const questions = QUESTIONS(); questions[3].answers = { [d(2)]: 6000, [d(3)]: 7000, [d(4)]: 8000, [d(5)]: 9000 };
+  return withApp(async ({ page }) => {
+    await page.click('[data-act="tab"][data-id="journal"]');
+    await page.click('[data-act="tab"][data-id="history"]'); await page.click('[data-act="side"][data-id="journal"]'); await page.locator('.hchip[data-id="q4"]').click();
+    assert.equal(await page.locator(".three").count(), 1); assert.equal(await page.locator(".box").count(), 0);
+    await page.click('[data-act="tab"][data-id="journal"]'); await card(page, "q4").locator("input").fill("99999.5"); await page.locator("input").blur();
+    await page.click('[data-act="tab"][data-id="history"]');
+    assert.equal(await page.locator(".box").getAttribute("aria-label"), "Median 8,000, middle half 7,000 to 9,000, whiskers 6,000 to 9,000, outliers 99,999.5");
+    assert.equal(await page.locator(".track em").count(), 1);
+    const outside = await page.$$eval("#stats *", els => els.filter(e => { const b = e.getBoundingClientRect(), s = document.querySelector("#stats").getBoundingClientRect(); return b.left < s.left || b.right > s.right; }).length);
+    assert.equal(outside, 0, "inside the card");
+  }, { data: { ...makeData(), questions } });
+});

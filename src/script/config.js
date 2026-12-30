@@ -7,6 +7,6 @@ export const FOLDER = "HabitTracker";
 // Shown in Settings. MAJOR.MINOR.PATCH, changed by hand only when something
 // you can see or use changes: PATCH for fixes, MINOR for new features, MAJOR
 // for data changes older versions can't read.
-export const VERSION = "0.8.1";
+export const VERSION = "0.9.0";
 // The build stamp under it ("12 · 3f9a2c1") is made by scripts/build.js.
 export const BUILD = __BUILD__;

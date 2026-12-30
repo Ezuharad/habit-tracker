@@ -37,6 +37,6 @@ The name is a placeholder: `NAME` and `FOLDER` in `src/script/config.js` (the bu
 - No hint text in the UI; warnings before something irreversible are fine.
 - iOS look, as in Gudget: large titles with the gear, sheets that swipe down, today as an inverted cell.
 - History's card keeps one size and place whatever the month or habit picked (six calendar weeks tall); streaks go under the chips so nothing jumps.
-- The owner asked for pies for yes/no and pick-one choices; pick-several keeps bars, since its days add up to more than the month. Pie and calendar share `answerColor()`. `ui-charts` has no pie.
+- The owner asked for pies for yes/no and pick-one choices; pick-several keeps bars, since its days add up to more than the month. Pie and calendar share `answerColor()`. Numbers get a box and whisker plot (`boxOf()`), ranges only the three figures. `ui-charts` has no pie, and its box is part of a violin plot by group.
 - Habits and journal stay apart in History: a switch between two calendars, never both in one. Tabs: Habits, History (middle), Journal (right).
 - Design for 375 pt wide first. Check dark mode.

@@ -248,3 +248,17 @@ body.edit .ans{pointer-events:none}
 .key span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .key b{font-variant-numeric:tabular-nums;margin-left:10px}
 .key .zero{color:var(--sec)}
+.box{margin:14px 16px 0;font-size:12px;color:var(--sec);font-variant-numeric:tabular-nums}
+.med{position:relative;width:max-content;transform:translateX(-50%);font-weight:600;color:var(--label);margin-bottom:3px}
+.med.start{transform:translateX(-14px)}.med.end{transform:translateX(calc(14px - 100%))}
+.track{position:relative;height:44px}
+.track>*{position:absolute}
+.track u{top:0;bottom:0;width:1px;margin-left:-.5px;background:var(--sep)}
+.track s{top:12px;height:20px;border:solid var(--c);border-width:0 2px}
+.track s::before{content:"";position:absolute;left:0;right:0;top:9px;height:2px;background:var(--c)}
+.track i{top:5px;height:34px;min-width:2px;border-radius:4px;border:2px solid var(--c);background:var(--card)}
+.track i::before{content:"";position:absolute;inset:0;background:var(--c);opacity:.28}
+.track b{top:5px;height:34px;width:3px;margin-left:-1.5px;background:var(--label)}
+.track em{top:18px;width:8px;height:8px;margin-left:-4px;border-radius:50%;border:2px solid var(--c);background:var(--card)}
+.axis{position:relative;height:18px;margin-top:3px}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}

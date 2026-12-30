@@ -166,6 +166,25 @@ export const answerText = (q, v) => q.type === "yesno" ? (v ? "Yes" : "No")
   : q.type === "choice" ? q.options.filter(o => picked(v).includes(o.id)).map(o => o.name).join(", ")
   : q.type === "number" && q.unit ? `${v} ${q.unit}` : String(v);
 /**
+ * A box and whisker plot of some numbers: the middle half and the median, with
+ * whiskers to the furthest numbers within 1.5 times the box's width of it;
+ * `out` are the ones beyond.
+ * @param {number[]} nums
+ */
+export function boxOf(nums) {
+  const s = [...nums].sort((x, y) => x - y);
+  const at = p => { const i = (s.length - 1) * p, k = Math.floor(i); return s[k] + ((s[k + 1] ?? s[k]) - s[k]) * (i - k); };
+  const q1 = at(.25), q3 = at(.75), reach = 1.5 * (q3 - q1), near = s.filter(x => x >= q1 - reach && x <= q3 + reach);
+  return { q1, median: at(.5), q3, from: near[0], to: near[near.length - 1], out: s.filter(x => x < near[0] || x > near[near.length - 1]) };
+}
+/** Round numbers to mark an axis with, from at or below `low` to at or above `high`. @param {number} low @param {number} high */
+export function ticks(low, high) {
+  if (low === high) { low = Math.max(0, low - 1); high += 1; }
+  const rough = (high - low) / 4, ten = 10 ** Math.floor(Math.log10(rough)), step = [1, 2, 5, 10].map(x => x * ten).find(x => x >= rough * .999);
+  const a = Math.floor(low / step + 1e-9), b = Math.ceil(high / step - 1e-9);
+  return Array.from({ length: b - a + 1 }, (_, i) => Math.round((a + i) * step * 1e6) / 1e6);
+}
+/**
  * A question's answers from day `a` to `b`: the average, lowest and highest
  * of numbers and ranges, or how many days had each option (options since
  * removed only if they were picked then). `n` is the days answered.
@@ -173,12 +192,12 @@ export const answerText = (q, v) => q.type === "yesno" ? (v ? "Yes" : "No")
  */
 export function summary(q, a, b) {
   const all = Object.keys(q.answers).filter(k => dayNum(k) >= a && dayNum(k) <= b).map(k => q.answers[k]), n = all.length;
-  /** @type {{ n: number, avg?: number, low?: number, high?: number, counts?: { key: string, name: string, days: number }[] }} */
+  /** @type {{ n: number, avg?: number, low?: number, high?: number, nums?: number[], counts?: { key: string, name: string, days: number }[] }} */
   const out = { n };
   if (!n || q.type === "text") return out;
   if (q.type === "range" || q.type === "number") {
     const nums = all.map(Number);
-    return { n, avg: Math.round(nums.reduce((x, y) => x + y, 0) / n * 10) / 10, low: Math.min(...nums), high: Math.max(...nums) };
+    return { n, avg: Math.round(nums.reduce((x, y) => x + y, 0) / n * 10) / 10, low: Math.min(...nums), high: Math.max(...nums), nums };
   }
   const yes = all.filter(v => v === true).length;
   out.counts = q.type === "yesno" ? [{ key: "true", name: "Yes", days: yes }, { key: "false", name: "No", days: n - yes }]
