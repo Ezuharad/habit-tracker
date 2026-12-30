@@ -113,3 +113,11 @@ test("weekMet: only weekly quotas, by the quota at the time, and breaking only o
   assert.equal(met(b, W.map(n => n - 28)), false, "before the habit");
   b.quotas.push({ from: d(15), amount: 0, per: "week" }); assert.equal(met(b, last), true);
 });
+
+test("answerText: every type in words", () => {
+  const q = (type, more) => ({ type, ...more });
+  assert.equal(r.answerText(q("range", { min: 1, max: 5 }), 4), "4");
+  assert.equal(r.answerText(q("number", { unit: "hours" }), 7.5), "7.5 hours");
+  assert.equal(r.answerText(q("yesno"), false), "No");
+  assert.equal(r.answerText(q("choice", { options: [{ id: "a", name: "Calm", gone: true }] }), "a"), "Calm");
+});

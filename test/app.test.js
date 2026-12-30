@@ -341,3 +341,95 @@ test("long names, units and amounts stay inside the screen", () => {
     await page.keyboard.press("Escape"); await settle(); await page.keyboard.press("Escape"); await settle();
   }, { data });
 });
+
+const QUESTIONS = () => [
+  { id: "q1", name: "Mood", type: "range", min: 1, max: 5, color: "yellow", created: d(1), answers: { [d(18)]: 5 } },
+  { id: "q2", name: "Feeling", type: "choice", options: [{ id: "a", name: "Calm" }, { id: "b", name: "Tired" }, { id: "c", name: "Happy" }], color: "mint", created: d(1), answers: { [d(18)]: "b" } },
+  { id: "q3", name: "Slept well?", type: "yesno", color: "indigo", created: d(1), answers: { [d(18)]: false } },
+  { id: "q4", name: "Sleep", type: "number", unit: "hours", color: "blue", created: d(1), answers: {} },
+  { id: "q5", name: "What went well?", type: "text", color: "orange", created: d(1), answers: { [d(18)]: "A <walk> & \"tea\"" } },
+];
+const withJournal = fn => withApp(async app => { await app.page.click('[data-act="tab"][data-id="journal"]'); await fn(app); }, { data: { ...makeData(), questions: QUESTIONS() } });
+const card = (page, id) => page.locator(`.question[data-id="${id}"]`);
+const tap = (page, id, name) => card(page, id).getByRole("button", { name, exact: true }).click();
+const answers = async saved => Object.fromEntries((await saved()).questions.map(q => [q.id, q.answers[d(20)]]));
+
+test("journal: every type is answered, cleared, undone and saved", () => withJournal(async ({ page, saved }) => {
+  await tap(page, "q1", "4"); await tap(page, "q2", "Happy"); await tap(page, "q3", "No");
+  await card(page, "q4").locator("input").fill("7,5");
+  await card(page, "q5").locator("textarea").fill("Line one\nLine two");   // straight from field to field
+  await page.locator(".question textarea").blur(); await settle();
+  assert.deepEqual(await answers(saved), { q1: 4, q2: "c", q3: false, q4: 7.5, q5: "Line one\nLine two" });
+  assert.equal(await card(page, "q4").locator("input").inputValue(), "7.5");
+  assert.ok(await card(page, "q5").locator("textarea").evaluate(e => e.scrollHeight <= e.offsetHeight + 1 && e.offsetHeight > 50), "grows");
+  await page.keyboard.press("Control+z"); assert.equal(await card(page, "q5").locator("textarea").inputValue(), "");
+  await page.keyboard.press("Control+y"); assert.equal(await card(page, "q5").locator("textarea").inputValue(), "Line one\nLine two");
+  await tap(page, "q3", "No"); await card(page, "q4").locator("input").fill(""); await page.locator("input").blur(); await settle();
+  const a = await answers(saved); assert.equal(a.q3, undefined); assert.equal(a.q4, undefined);
+}));
+
+test("journal: typing is saved before leaving the field, and what isn't a number is put back", () => withJournal(async ({ page, saved }) => {
+  const input = card(page, "q4").locator("input");
+  await input.fill("8"); await sleep(900);
+  assert.equal((await answers(saved)).q4, 8);
+  await input.fill("8x"); await input.blur(); await settle();
+  assert.equal(await input.inputValue(), "8");
+}));
+
+test("journal: earlier days, from the arrows and from History", () => withJournal(async ({ page, saved, sheet }) => {
+  const day = () => page.locator(".month b").innerText();
+  assert.equal(await day(), "Today"); assert.equal(await page.locator('[aria-label="Next day"]').isDisabled(), true);
+  await page.keyboard.press("ArrowLeft"); assert.equal(await day(), "Yesterday");
+  await page.click('[aria-label="Previous day"]');
+  assert.equal(await page.locator(".opts button.on").allTextContents().then(x => x.join()), "5,Tired,No");
+  assert.equal(await page.locator("textarea").inputValue(), 'A <walk> & "tea"');
+  await tap(page, "q1", "2"); await settle();
+  assert.equal((await saved()).questions[0].answers[d(18)], 2);
+  await page.click('[data-act="tab"][data-id="journal"]'); assert.equal(await day(), "Today");
+  await page.click('[data-act="tab"][data-id="history"]');
+  const tall = await page.locator(".cal").evaluate(e => e.offsetHeight), cell = page.locator("#cal .cell").nth(17);
+  await page.locator('.hchip[data-id="q2"]').click();
+  assert.equal(await cell.locator("small").innerText(), "Tired"); assert.equal(await page.locator(".cell.did").count(), 1);
+  assert.equal(await page.locator(".cal").evaluate(e => e.offsetHeight), tall);
+  await cell.click(); assert.equal(await day(), "Wed, Nov 18");
+  await page.click('[data-act="tab"][data-id="history"]'); await page.locator('.hchip[data-id="q2"]').click();
+  await cell.click(); await settle();
+  assert.match(await sheet().locator("#toJournal").innerText(), /Journal\s*4 of 5/);
+  await sheet().locator("#toJournal").click(); await settle(); assert.equal(await day(), "Wed, Nov 18");
+}));
+
+test("journal: add a question, edit its options, delete it", () => withApp(async ({ page, saved, sheet }) => {
+  await page.click('[data-act="tab"][data-id="journal"]'); await page.click(".pill"); await settle();
+  const s = sheet(), ok = s.locator("#save"), opt = i => s.locator("[data-opt]").nth(i);
+  assert.equal(await ok.isDisabled(), true);
+  await s.locator("#qtext").fill("Weather?"); assert.equal(await ok.isDisabled(), false, "a range needs nothing else");
+  await s.locator('[data-v="choice"]').click(); assert.equal(await ok.isDisabled(), true);
+  await opt(0).fill("Sun"); await opt(1).fill("sun"); assert.equal(await ok.isDisabled(), true, "the same twice");
+  await opt(1).fill("Rain"); await opt(2).fill("Snow"); await ok.click(); await settle();
+  let q = (await saved()).questions[0];
+  assert.deepEqual([q.name, q.type, q.options.map(o => o.name)], ["Weather?", "choice", ["Sun", "Rain", "Snow"]]);
+  await tap(page, q.id, "Rain");
+  await page.evaluate(() => { document.body.classList.add("edit"); });
+  const touch = (type) => page.evaluate(type => { const el = document.querySelector(".q"), b = el.getBoundingClientRect(), t = new Touch({ identifier: 1, target: el, clientX: 60, clientY: b.top + 5 }); el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [t], changedTouches: [t] })); }, type);
+  await touch("touchstart"); await sleep(550); await touch("touchend"); await sleep(550);
+  await page.locator(".question").click({ force: true, position: { x: 60, y: 20 } }); await settle();
+  assert.equal(await sheet().locator("#types").count(), 0, "the type is locked");
+  await sheet().locator(".rm").nth(1).click(); await sheet().locator("[data-opt]").nth(0).fill("Sunny"); await sheet().locator("#save").click(); await settle();
+  q = (await saved()).questions[0];
+  assert.deepEqual(q.options.map(o => [o.name, !!o.gone]), [["Sunny", false], ["Snow", false], ["Rain", true]]);
+  assert.equal(await page.locator(".opts button.on").innerText(), "Rain");
+  await page.locator(".question .del").click({ force: true }); await settle(); await sheet().locator("#yes").click(); await settle();
+  assert.deepEqual((await saved()).questions, []);
+}));
+
+test("journal: questions of different heights are dragged into a new order", () => withJournal(async ({ page, saved }) => {
+  const send = (type, dy) => page.evaluate(([type, dy]) => {
+    const el = window.__q = window.__q || document.querySelector('.question[data-id="q5"] .q'); window.__y = window.__y ?? el.getBoundingClientRect().top + 5;
+    const t = new Touch({ identifier: 1, target: el, clientX: 60, clientY: window.__y + dy });
+    el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [t], changedTouches: [t] }));
+  }, [type, dy]);
+  await send("touchstart", 0); await sleep(550);
+  for (let i = 1; i <= 6; i++) { await send("touchmove", -200 * i / 6); await sleep(16); }
+  await send("touchend", -200); await sleep(550);
+  assert.equal((await saved()).questions.map(q => q.id).join(), "q1,q2,q5,q3,q4");
+}));

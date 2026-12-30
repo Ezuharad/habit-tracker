@@ -10,7 +10,7 @@ export default {
   sampleLabel: "Load sample habits",
   sampleLog: "Loaded sample habits",
   sample: now => makeSample(now),
-  empty: () => ({ data: { version: 1, habits: [], vacations: [], settings: {} } }),
+  empty: () => ({ data: { version: 1, habits: [], questions: [], vacations: [], settings: {} } }),
   widgets: true,
   widgetParamPlaceholder: "(all habits)",
   widgetParams: d => (d.habits || []).map(h => h.name),

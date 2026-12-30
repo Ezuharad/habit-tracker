@@ -31,12 +31,16 @@ Not tried on a phone yet: both, and what iOS does when a widget's + is tapped wi
 0.4.0 added History by week and month; the owner had them removed in 0.5.0, for a check after each week.
 History no longer moves when a habit is picked.
 
+0.6.0 added the Journal, asked for by the owner: their own questions with range, choice, number, yes/no
+or text answers, a tab of its own, and answers on History's calendar.
+
 ## Next
 - Name (the owner is thinking about it). Change NAME and FOLDER in src/script/config.js, and
   mock/plugin.js, before it goes on a phone.
 - Installer, Software Update and releases, like Gudget.
 
 ## Later
+- Journal: picking several options in one question; a month's summary; answering from a Shortcut.
 - Filling from Apple Health (workouts), passed along by a Shortcut.
 - Starting and stopping timers from Shortcuts ("Guitar start").
 - A reminder when a streak is about to break.

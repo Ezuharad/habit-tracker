@@ -4,15 +4,17 @@ import { data } from "./data.js";
 import { $, esc, today } from "./helpers.js";
 import { historyHTML } from "./history.js";
 import { I } from "./icons.js";
+import { fitText, journalHTML } from "./journal.js";
 import { ofKind } from "./model.js";
 
 /** @typedef {import("../shared/types").Habit} Habit */
 
 // month: a day number in the month History shows (null = this month).
 // edit: jiggling, to rearrange, edit and delete habits.
-// only: the habit History is narrowed to, or null.
-/** @type {{ tab: "habits" | "history", month: number | null, only: string | null, edit: boolean }} */
-export const state = { tab: "habits", month: null, only: null, edit: false };
+// day: the day the Journal shows (null = today).
+// only: the habit or question History is narrowed to, or null.
+/** @type {{ tab: "habits" | "journal" | "history", month: number | null, day: number | null, only: string | null, edit: boolean }} */
+export const state = { tab: "habits", month: null, day: null, only: null, edit: false };
 export const view = $("#view");
 
 /** Start or stop the jiggling (nothing is redrawn: a row may be under a finger). @param {boolean} on */
@@ -29,9 +31,11 @@ let drawnDay = 0;
 export function render() {
   drawnDay = today();
   liveSheets.forEach(f => f());
-  view.innerHTML = state.tab === "history" ? historyHTML() : habitsHTML();
+  view.innerHTML = state.tab === "history" ? historyHTML() : state.tab === "journal" ? journalHTML() : habitsHTML();
+  if (state.tab === "journal") fitText();
   $("#tabbar").innerHTML =
     `<button data-act="tab" data-id="habits" class="${state.tab === "habits" ? "on" : ""}">${I.habits}<span>Habits</span></button>` +
+    `<button data-act="tab" data-id="journal" class="${state.tab === "journal" ? "on" : ""}">${I.journal}<span>Journal</span></button>` +
     `<button data-act="tab" data-id="history" class="${state.tab === "history" ? "on" : ""}">${I.calendar}<span>History</span></button>`;
 }
 // Running timers tick, and a new day is drawn when it comes (called once at start).
@@ -65,7 +69,7 @@ function rowHTML(h) {
   const tone = h.kind === "break" ? (p.over ? "var(--red)" : color(h)) : color(h);
   const mark = p.filled ? `<span class="ok">${I.tick}</span>` : "";
   return `
-      <div class="row habit${p.over ? " over" : ""}" role="button" data-act="habit" data-id="${h.id}">
+      <div class="row habit jig${p.over ? " over" : ""}" role="button" data-act="habit" data-id="${h.id}">
         <button class="del" data-act="del" data-id="${h.id}" aria-label="Delete ${esc(h.name)}"><span></span></button>
         <div class="main">
           <div class="name"><span class="dot" style="background:${color(h)}"></span>${esc(h.name)}</div>

@@ -12,7 +12,7 @@ export const PATH = fm.joinPath(DIR, "data.json");
 let known = null;
 const BACKUP = fm.joinPath(DIR, "data-backup.json");
 
-const EMPTY = { version: 1, habits: [], vacations: [], settings: {} };
+const EMPTY = { version: 1, habits: [], questions: [], vacations: [], settings: {} };
 /** @returns {Promise<import("../shared/types").Data>} */
 export async function loadData(backup = true) {
   if (!fm.fileExists(DIR)) fm.createDirectory(DIR, true);

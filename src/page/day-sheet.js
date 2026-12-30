@@ -1,5 +1,6 @@
 // A day in History: how much of each habit was done, to fill in or correct.
 import { amountText, ymd } from "../shared/rules.js";
+import { openJournal } from "./actions.js";
 import { amountSheet } from "./amount-sheet.js";
 import { data } from "./data.js";
 import { $, dayName, esc } from "./helpers.js";
@@ -21,11 +22,12 @@ export function daySheet(day) {
         ? `<div class="set-row" data-habit="${h.id}"><span class="nm">${dot}${esc(h.name)}</span>
             <div class="stepper"><button data-by="-1" aria-label="One less"${v ? "" : " disabled"}>${I.minus}</button><b>${v}</b><button data-by="1" aria-label="One more">${I.plus}</button></div></div>`
         : `<button class="set-row" data-habit="${h.id}"><span class="nm">${dot}${esc(h.name)}</span><span class="val cut">${v ? esc(amountText(h, v)) : "None"}</span>${I.disc}</button>`;
-    }).join("");
+    }).join("") + (data.questions.length && !state.only ? `<button class="set-row" id="toJournal"><span class="nm">Journal</span><span class="val">${data.questions.filter(q => ymd(day) in q.answers).length} of ${data.questions.length}</span>${I.disc}</button>` : "");
   };
   draw(); live(draw);
   $("#done", sheet).onclick = close;
   sheet.addEventListener("click", e => {
+    if (e.target.closest("#toJournal")) { close(); openJournal(day); return; }
     const row = e.target.closest("[data-habit]"), by = e.target.closest("[data-by]");
     const h = row && habitById(row.dataset.habit); if (!h) return;
     if (by) addTo(h, day, Number(by.dataset.by));

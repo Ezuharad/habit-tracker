@@ -41,6 +41,24 @@ export interface Vacation {
   /** Ids of the habits it protects. */
   habits: string[];
 }
+/** A journal question. */
+export interface Question {
+  id: string;
+  name: string;
+  type: "range" | "choice" | "number" | "yesno" | "text";
+  color: string;
+  created: Ymd;
+  /** range: whole numbers from min to max. */
+  min?: number;
+  max?: number;
+  /** choice. gone: removed since, kept for the days it was picked. */
+  options?: { id: string; name: string; gone?: boolean }[];
+  /** number. */
+  unit?: string;
+  /** Each day's answer; unanswered days aren't listed. A choice is its option's id. */
+  answers: Record<Ymd, Answer>;
+}
+export type Answer = number | string | boolean;
 export interface Settings {
   /** The first day of the week: 0 Sunday (default), 1 Monday. */
   weekStart?: 0 | 1;
@@ -48,6 +66,7 @@ export interface Settings {
 export interface Data {
   version: number;
   habits: Habit[];
+  questions: Question[];
   vacations: Vacation[];
   settings: Settings;
 }

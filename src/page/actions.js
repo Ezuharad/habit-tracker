@@ -5,8 +5,10 @@ import { amountSheet, timerSheet } from "./amount-sheet.js";
 import { daySheet } from "./day-sheet.js";
 import { deleteHabit, habitForm } from "./habit-form.js";
 import { $, targetOf, today } from "./helpers.js";
-import { addTo, habitById, madeAlready, redo, undo } from "./model.js";
+import { answer, dayBy } from "./journal.js";
+import { addTo, habitById, madeAlready, questionById, redo, undo } from "./model.js";
 import { monthBy } from "./history.js";
+import { deleteQuestion, questionForm } from "./question-form.js";
 import { changed, render, setEdit, state, view } from "./render.js";
 import { settingsSheet } from "./settings.js";
 import { toast } from "./sheets.js";
@@ -24,10 +26,16 @@ function inPlace(fn) {
   fn();
   scrollTo(0, y);
 }
+/** The Journal on a day. @param {number} day */
+export function openJournal(day) {
+  actions.tab("journal");
+  state.day = day >= today() ? null : day;
+  render();
+}
 export const actions = {
   tab: id => {
-    if (state.tab === id) return;
-    state.tab = id; state.month = null; setEdit(false); view.style.minHeight = "";
+    if (state.tab === id && !(id === "journal" && state.day !== null)) return;   // Journal again: back to today
+    state.tab = id; state.month = state.day = null; setEdit(false); view.style.minHeight = "";
     render(); scrollTo(0, 0);
   },
   habit: id => {
@@ -42,7 +50,15 @@ export const actions = {
   add: kind => habitForm(null, kind === "break" ? "break" : "build"),
   settings: () => settingsSheet(),
   month: by => monthBy(Number(by)),
-  day: n => { if (data.habits.length) daySheet(Number(n)); },
+  day: n => {
+    if (questionById(state.only) || !data.habits.length) openJournal(Number(n));
+    else daySheet(Number(n));
+  },
+  ask: () => questionForm(null),
+  question: id => { if (state.edit) questionForm(questionById(id)); },
+  delq: id => deleteQuestion(questionById(id)),
+  answer: key => answer(key),
+  step: by => dayBy(Number(by)),
   pick: id => inPlace(() => { state.only = state.only === id ? null : id; render(); }),
 };
 
@@ -66,7 +82,7 @@ export function initTaps() {
 }
 
 // For the mock on a computer (or an iPad's keyboard): undo and redo, Escape
-// closes the sheet on top, arrows change History's month.
+// closes the sheet on top, arrows change History's month or the Journal's day.
 export function initKeys() {
   document.addEventListener("keydown", e => {
     const layer = [.../** @type {any} */ (document.querySelectorAll(".layer:not(.closing)"))].pop();
@@ -78,8 +94,8 @@ export function initKeys() {
       e.preventDefault();
       const again = k === "y" || e.shiftKey;
       if (again ? redo() : undo()) toast(again ? "Redone" : "Undone");
-    } else if (!layer && state.tab === "history" && (k === "arrowleft" || k === "arrowright")) {
-      const b = $(`[data-act="month"][data-id="${k === "arrowleft" ? -1 : 1}"]`);
+    } else if (!layer && (k === "arrowleft" || k === "arrowright")) {
+      const b = $(`.month [data-id="${k === "arrowleft" ? -1 : 1}"]`);
       if (b && !b.disabled) b.click();
     }
   });

@@ -7,11 +7,13 @@ import "./data.js";
 import "./bridge.js";
 import { initKeys, initLaunch, initTaps } from "./actions.js";
 import { initDrag } from "./drag.js";
+import { initJournal } from "./journal.js";
 import { initClock, render } from "./render.js";
 
 initTaps();
 initKeys();
 initDrag();
+initJournal();
 render();
 initClock();
 initLaunch();

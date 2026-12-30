@@ -3,8 +3,9 @@
 A habit tracker for [Scriptable](https://scriptable.app) on iPhone, a sibling of [Gudget](https://github.com/Ezuharad/envelope-budget). Each habit has a quota: habits to **build** fill it, habits to **break** stay within it.
 
 - **Habits:** tap one to log it. What a tap does is set for each habit: it adds a set amount, or asks for one (starting from the last). At first, habits that count *times* add one, and ones that count *time* or a *custom unit* (pages, miles) ask. Time can also be timed: Start Timer, then tap the habit again to add the time (or correct or discard it). Hold a habit until they jiggle to rearrange them (within Build or Break), tap one to edit it, or ⊖ to delete it; Done stops.
+- **Journal:** your own questions, answered for today (or an earlier day with ‹ ›). Each is answered with a **range** (from 0 or 1, up to 10), a **choice** from your own options, a **number** (with a unit if you like), **yes/no** or **text**. Answers save as you go; tap a picked one again to clear it. Hold a question to rearrange, edit or delete, as with habits. How it's answered can't change once there are answers. An option you remove stays on the days it was picked.
 - **Streaks:** days, weeks or months in a row that went well, as the quota is set. Building: the streak grows once the quota is filled, and an unfilled period only breaks it when it's over. Breaking: it grows at the end of each period within the quota, and going over ends it at once. The best streak is kept. Changing a quota's amount doesn't change earlier periods.
-- **History:** a calendar with a dot for each habit done (a ring for habits to break). Tap a habit under it for only that one, with its streaks and a check after each week that met its quota (if it's a weekly one). Tap a day to fill in or correct it.
+- **History:** a calendar with a dot for each habit done (a ring for habits to break). Tap a habit under it for only that one, with its streaks and a check after each week that met its quota (if it's a weekly one). Tap a journal question for its answers on the calendar, stronger in color the higher a range was. Tap a day to fill in or correct it.
 - **Vacations** (Settings): pick the dates and the habits to protect. A period a vacation touches is skipped if it was missed, and still counts if it went well. They can be added afterwards.
 
 ## Widgets
@@ -40,7 +41,7 @@ npm test                          # build, type check and tests
 npm run screenshots               # every screen, light and dark, in screenshots/
 ```
 
-In the mock, or with a keyboard: Ctrl+Z and Ctrl+Y undo and redo logging, Escape closes a sheet, the arrow keys change History's month, and the keypads take typed numbers and Enter.
+In the mock, or with a keyboard: Ctrl+Z and Ctrl+Y undo and redo logging and answers, Escape closes a sheet, the arrow keys change History's month or the Journal's day, and the keypads take typed numbers and Enter.
 
 | | |
 |---|---|
