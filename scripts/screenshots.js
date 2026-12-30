@@ -20,7 +20,7 @@ const OUT = path.join(__dirname, "..", "screenshots");
     const { data } = makeSample(new Date(FIXED_NOW));
     data.habits[3].timer = FIXED_NOW - 754000;
     const app = await openApp(browser, { data, colorScheme: scheme }), { page, sheet } = app;
-    const shot = async name => { await sleep(450); await page.screenshot({ path: path.join(OUT, `${name}-${scheme}.png`) }); console.log(`  ${++count}/20 ${name}-${scheme}`); };
+    const shot = async name => { await sleep(450); await page.screenshot({ path: path.join(OUT, `${name}-${scheme}.png`) }); console.log(`  ${++count}/28 ${name}-${scheme}`); };
     const shut = async () => { await page.keyboard.press("Escape"); await sleep(420); };
     await shot("1-habits");
     await page.click('.habit[data-id="h6"]'); await shot("2-logged");
@@ -32,6 +32,11 @@ const OUT = path.join(__dirname, "..", "screenshots");
     await page.click('[data-act="tab"][data-id="history"]'); await shot("6-history");
     await page.click('.cell[aria-label^="November 18"]'); await shot("7-day"); await shut();
     await page.click('.hchip[data-id="h4"]'); await shot("8-one-habit");
+    for (const [i, view] of ["week", "month"].entries()) {
+      await page.click(`[data-act="hview"][data-id="${view}"]`); await page.locator(".bar").nth(3).click(); await shot(`${11 + i * 2}-one-${view}`);
+      await page.click('.hchip.on'); await page.locator('.sq[data-id^="h2:"]').nth(3).click(); await shot(`${12 + i * 2}-${view}`);
+      await page.click('.hchip[data-id="h4"]');
+    }
     await page.click('[data-act="settings"]'); await sleep(420); await sheet().locator("[data-vac]").click(); await shot("9-vacation");
     await shut(); await shut(); await page.click('[data-act="tab"][data-id="habits"]');
     await page.evaluate(() => document.body.classList.add("edit")); await shot("10-rearranging");

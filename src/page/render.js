@@ -1,17 +1,21 @@
 // App state, and drawing the current tab and the tab bar.
-import { amountText, dayNum, num, onVacation, periodOf, periods, progress, progressText, quotaNow, streak, weekday, ymd } from "../shared/rules.js";
+import { periods, progress, progressText, streak } from "../shared/rules.js";
 import { data } from "./data.js";
-import { $, esc, today, words } from "./helpers.js";
+import { $, esc, today } from "./helpers.js";
+import { historyHTML } from "./history.js";
 import { I } from "./icons.js";
-import { habitById, ofKind } from "./model.js";
+import { ofKind } from "./model.js";
 
 /** @typedef {import("../shared/types").Habit} Habit */
 
+// hview: History by day (a calendar), week or month.
+// back: how many pages back the week and month views are.
+// sel: the week or month tapped in them (a habit's id and a first day).
 // month: a day number in the month History shows (null = this month).
 // edit: jiggling, to rearrange, edit and delete habits.
 // only: the habit History is narrowed to, or null.
-/** @type {{ tab: "habits" | "history", month: number | null, only: string | null, edit: boolean }} */
-export const state = { tab: "habits", month: null, only: null, edit: false };
+/** @type {{ tab: "habits" | "history", hview: "day" | "week" | "month", month: number | null, back: number, sel: { id: string, a: number } | null, only: string | null, edit: boolean }} */
+export const state = { tab: "habits", hview: "day", month: null, back: 0, sel: null, only: null, edit: false };
 export const view = $("#view");
 
 /** Start or stop the jiggling (nothing is redrawn: a row may be under a finger). @param {boolean} on */
@@ -19,7 +23,7 @@ export function setEdit(on) {
   state.edit = on;
   document.body.classList.toggle("edit", on);
 }
-const title = name => `<div class="title-row"><h1 class="large">${name}</h1><span class="title-acts"><button class="link bold" data-act="edit" id="editBtn">Done</button><button class="icon" data-act="settings" aria-label="Settings">${I.gear}</button></span></div>`;
+export const title = name => `<div class="title-row"><h1 class="large">${name}</h1><span class="title-acts"><button class="link bold" data-act="edit" id="editBtn">Done</button><button class="icon" data-act="settings" aria-label="Settings">${I.gear}</button></span></div>`;
 export const color = h => `var(--c-${esc(h.color)})`;
 
 // Open sheets that show app data refresh themselves after every change.
@@ -75,53 +79,4 @@ function rowHTML(h) {
           <div>${I.flame}<b>${s.now}</b></div><small>${s.best > s.now ? `best ${s.best}` : periods(s.now, s.per).split(" ")[1]}</small></div>
         <div class="grip">${I.grip}</div>
       </div>`;
-}
-
-// ----------------------------------------------------------------- History
-/** Go `by` months back or forward. @param {number} by */
-export function monthBy(by) {
-  const [a, b] = periodOf(state.month ?? today(), "month");
-  state.month = by < 0 ? a - 1 : b + 1;
-  render();
-}
-function historyHTML() {
-  if (!data.habits.length) return title("History") + `<div class="empty">${I.calendar}<b>No habits yet</b></div>`;
-  const t = today(), [a, b] = periodOf(state.month ?? t, "month"), ws = data.settings.weekStart || 0;
-  const only = habitById(state.only); if (!only) state.only = null;
-  const lead = (weekday(a) - ws + 7) % 7;
-  const names = [0, 1, 2, 3, 4, 5, 6].map(i => "SMTWTFS"[(i + ws) % 7]);
-  let cells = "";
-  for (let n = a; n <= b; n++) cells += cellHTML(n, a, t, only);
-  return title("History") + `
-      <div class="month"><button class="icon" data-act="month" data-id="-1" aria-label="Previous month">${I.back}</button>
-        <b>${words(a, { month: "long", year: "numeric" })}</b>
-        <button class="icon" data-act="month" data-id="1" aria-label="Next month"${b >= t ? " disabled" : ""}>${I.next}</button></div>
-      ${only ? statsHTML(only) : ""}
-      <div class="group cal">
-        <div class="cal-grid heads">${names.map(d => `<span>${d}</span>`).join("")}</div>
-        <div class="cal-grid" id="cal" style="--lead:${lead + 1}">${cells}</div>
-      </div>
-      <div class="chips">${data.habits.map(h => `<button class="hchip${only === h ? " on" : ""}${only && only !== h ? " off" : ""}" data-act="pick" data-id="${h.id}" aria-pressed="${only === h}">
-        <span class="dot${h.kind === "break" ? " ring" : ""}" style="--c:${color(h)}"></span><span>${esc(h.name)}</span></button>`).join("")}</div>`;
-}
-/** @param {number} n @param {number} first the month's first day @param {number} t today @param {Habit | undefined} only */
-function cellHTML(n, first, t, only) {
-  const key = ymd(n), d = n - first + 1;
-  const did = data.habits.filter(h => h.days[key] && (!only || h === only));
-  const away = n <= t && (only ? onVacation(data, only, n, n) : data.vacations.some(v => dayNum(v.from) <= n && dayNum(v.to) >= n));
-  const label = [words(n, { month: "long", day: "numeric" }), ...did.map(h => `${h.name}: ${amountText(h, h.days[key])}`), ...(away ? ["Vacation"] : [])].join(", ");
-  let inside = "", style = "";
-  if (only) {
-    if (did.length) { style = ` style="--c:${color(only)}"`; inside = `<small>${num(only, only.days[key]).replace(" ", "<br>")}</small>`; }
-  } else inside = `<span class="dots">${did.slice(0, 6).map(h => `<i class="${h.kind === "break" ? "ring" : ""}" style="--c:${color(h)}"></i>`).join("")}</span>`;
-  return `<button class="cell${n === t ? " today" : ""}${away ? " away" : ""}${only && did.length ? " did" : ""}" data-act="day" data-id="${n}"${n > t ? " disabled" : ""} aria-label="${esc(label)}"${style}><span class="d">${d}</span>${inside}</button>`;
-}
-/** The picked habit's streaks. @param {Habit} h */
-function statsHTML(h) {
-  const s = streak(data, h, today()), q = quotaNow(h);
-  const stat = (v, name) => `<div><b>${v}</b><span>${name}</span></div>`;
-  return `<section class="hero stats" id="stats">
-        <div class="hero-label">${h.kind === "build" ? "At least" : "At most"} ${esc(amountText(h, q.amount))} a ${q.per}</div>
-        <div class="three">${stat(`<i class="fl${s.now ? " lit" : ""}">${I.flame}</i>${s.now}`, `${periods(s.now, s.per).split(" ")[1]} now`)}${stat(s.best, "best")}${stat(`${s.good}<small> of ${s.of}</small>`, h.kind === "build" ? "filled" : "kept")}</div>
-      </section>`;
 }

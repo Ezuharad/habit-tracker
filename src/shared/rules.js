@@ -127,6 +127,49 @@ export function streak(data, h, today) {
   return { now, best, good, of, per };
 }
 
+const LENGTH = { day: 0, week: 1, month: 2 };
+/**
+ * How the week or month from day `a` to `b` went, for History's Week and
+ * Month views. `how` says what it's measured by:
+ *
+ *  • "quota": the habit's quota is for this same period
+ *  • "count": the quota is for a shorter one: how many of those went well
+ *    (`good` of `of`; a week belongs to the month it ends in). Ones still to
+ *    come are in `of`; ones streaks skip aren't.
+ *  • "amount": the quota is for a longer one: only how much was done
+ *  • "none": the habit didn't exist yet
+ *
+ * @param {Data} data @param {Habit} h @param {"week" | "month"} view @param {number} a @param {number} b @param {number} today
+ * @returns {{ how: "quota" | "count" | "amount" | "none", state: "good" | "part" | "over" | "amount" | "none",
+ *   total: number, amount: number, per: Per, frac: number, good: number, of: number, vacation: boolean }}
+ */
+export function score(data, h, view, a, b, today) {
+  const q = quotaAt(h, b), total = totalIn(h, a, b);
+  let first = dayNum(h.quotas[0].from);
+  for (const k in h.days) first = Math.min(first, dayNum(k));
+  const r = { total, amount: q.amount, per: q.per, good: 0, of: 0, vacation: onVacation(data, h, a, b) };
+  if (b < first || a > today) return { ...r, how: "none", state: "none", frac: 0 };
+  if (q.per === view) {
+    const ok = succeeds(h, total, q.amount);
+    return { ...r, how: "quota", state: ok ? "good" : h.kind === "break" ? "over" : "part", frac: h.kind === "break" ? 1 : Math.min(1, total / q.amount) };
+  }
+  if (LENGTH[q.per] > LENGTH[view]) return { ...r, how: "amount", state: "amount", frac: total > 0 ? 1 : 0 };
+  const ws = data.settings.weekStart || 0;
+  let missed = 0;
+  for (let [x, y] = periodOf(a, q.per, ws); y <= b; [x, y] = periodOf(y + 1, q.per, ws)) {
+    if (y < first) continue;
+    const ok = succeeds(h, totalIn(h, x, y), quotaAt(h, y).amount), over = y < today;
+    if (ok ? over || (h.kind === "build" && x <= today) : false) r.good++;
+    else if (!ok && (over || h.kind === "break")) {
+      if (onVacation(data, h, x, y) || (h.kind === "build" && x < first)) continue;
+      missed++;
+    }
+    r.of++;
+  }
+  const state = !r.of ? "none" : r.good === r.of ? "good" : h.kind === "break" && missed && !r.good ? "over" : "part";
+  return { ...r, how: "count", state, frac: state === "over" ? 1 : r.of ? r.good / r.of : 0 };
+}
+
 // ------------------------------------------------------------------ words
 /** "1h 30m", "45m", "2h". @param {number} min */
 export function hm(min) {
@@ -146,6 +189,12 @@ export function progressText(h, p) {
 }
 /** The same, short, for widgets: "2/3", "1h/2h"; "0" with a quota of 0. @param {Habit} h */
 export const progressShort = (h, p) => p.amount === 0 ? num(h, p.total) : `${num(h, p.total)}/${num(h, p.amount)}`;
+/** What score() found, in words: "82 of 100 pages", "5 of 7 days", "1h 20m". @param {Habit} h @param {ReturnType<typeof score>} r */
+export const scoreText = (h, r) => r.how === "none" ? "Not added yet"
+  : r.how === "amount" ? amountText(h, r.total)
+  : r.how === "count" ? (r.of ? `${r.good} of ${periods(r.of, r.per)}` : "Vacation")
+  : r.amount === 0 ? (r.total ? amountText(h, r.total) : "None")
+  : `${num(h, r.total)} of ${amountText(h, r.amount)}`;
 /** "5 weeks", "1 day". @param {number} n @param {Per} per */
 export const periods = (n, per) => `${commas(n)} ${per}${n === 1 ? "" : "s"}`;
 

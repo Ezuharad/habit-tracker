@@ -24,6 +24,7 @@ The name is a placeholder: `NAME` and `FOLDER` in `src/script/config.js` (the bu
 - What a tap does is `habit.tap` (`tapAdds()` in `shared/rules.js`): an amount, 0 = ask, absent = the default for its `count`.
 - `data.habits` keeps habits to build before habits to break (`sortHabits`); dragging (`page/drag.js`, from Gudget) reorders within a kind.
 - A timer is only its start time (`habit.timer`); its minutes go on the day it started.
+- History's Week and Month views (`page/history.js`) are measured by `score()` in `shared/rules.js`, which must agree with `streak()` on what went well. Its bars are progress bars against a quota, not a `ui-charts` chart: that component has no bars over time.
 - How the script was started decides what it does (`script/main.js`): widget, Shortcut text (`shared/log.js`), a widget's + (`?log=<id>`), or the app.
 - data.json can change while the app is open (a Shortcut). `script/app.js` checks before handling each message from the page and redraws from the file; always write through `saveData`.
 - Widgets (`script/widget.js`): links on parts only work in medium and large. Fixed widths, and no padding on fixed-size stacks. Scriptable can't make buttons that act in place, or reload widgets.
@@ -34,4 +35,5 @@ The name is a placeholder: `NAME` and `FOLDER` in `src/script/config.js` (the bu
 - Hold to jiggle, as in Gudget: drag to rearrange, tap to edit, ⊖ to delete (no Delete in the form), Done to stop.
 - No hint text in the UI; warnings before something irreversible are fine.
 - iOS look, as in Gudget: large titles with the gear, sheets that swipe down, today as an inverted cell.
+- History's card keeps one size and place whatever the view, month or habit picked (six calendar weeks tall); streaks go under the chips so nothing jumps.
 - Design for 375 pt wide first. Check dark mode.

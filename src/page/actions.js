@@ -6,7 +6,8 @@ import { daySheet } from "./day-sheet.js";
 import { deleteHabit, habitForm } from "./habit-form.js";
 import { $, targetOf, today } from "./helpers.js";
 import { addTo, habitById, madeAlready, redo, undo } from "./model.js";
-import { changed, monthBy, render, setEdit, state } from "./render.js";
+import { monthBy } from "./history.js";
+import { changed, render, setEdit, state, view } from "./render.js";
 import { settingsSheet } from "./settings.js";
 import { toast } from "./sheets.js";
 
@@ -15,10 +16,18 @@ import { toast } from "./sheets.js";
 let suppressUntil = 0;
 export const suppressTaps = until => { suppressUntil = until; };
 
+// Keeps the page scrolled where it is, even if it gets shorter (until the
+// tab changes).
+function inPlace(fn) {
+  const y = scrollY;
+  view.style.minHeight = `${y + innerHeight}px`;
+  fn();
+  scrollTo(0, y);
+}
 export const actions = {
   tab: id => {
     if (state.tab === id) return;
-    state.tab = id; state.month = null; setEdit(false);
+    state.tab = id; state.month = state.sel = null; state.back = 0; setEdit(false); view.style.minHeight = "";
     render(); scrollTo(0, 0);
   },
   habit: id => {
@@ -34,7 +43,13 @@ export const actions = {
   settings: () => settingsSheet(),
   month: by => monthBy(Number(by)),
   day: n => { if (data.habits.length) daySheet(Number(n)); },
-  pick: id => { state.only = state.only === id ? null : id; render(); },
+  hview: id => inPlace(() => { state.hview = id; state.month = state.sel = null; state.back = 0; render(); }),
+  period: key => {
+    const [id, a] = key.split(":"), s = state.sel;
+    state.sel = s && s.id === id && s.a === Number(a) ? null : { id, a: Number(a) };
+    render();
+  },
+  pick: id => inPlace(() => { state.only = state.only === id ? null : id; state.sel = null; render(); }),
 };
 
 // Opened by a widget's +: say what it logged, or ask (called once at start).
@@ -57,7 +72,7 @@ export function initTaps() {
 }
 
 // For the mock on a computer (or an iPad's keyboard): undo and redo, Escape
-// closes the sheet on top, arrows change History's month.
+// closes the sheet on top, arrows go back and forward in History.
 export function initKeys() {
   document.addEventListener("keydown", e => {
     const layer = [.../** @type {any} */ (document.querySelectorAll(".layer:not(.closing)"))].pop();
