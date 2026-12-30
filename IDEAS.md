@@ -1,39 +1,40 @@
 # Functionality brainstorm
 
-Proposals, not decisions, except under "Decided".
+"Decided" is the owner's; everything else is a proposal.
 
 ## Decided
-- Quotas to fill are the core idea.
+- A habit tracker. Each habit is a quota.
+- Two kinds: **build** (fill the quota) and **break** (try not to fill it).
+- **Habits tab:** add, edit and delete habits.
+- **History tab:** habits across a calendar.
+- No log of entries: past events rarely need checking or editing.
+- Streaks instead of pace, with some way to protect them for vacations.
+- First habits: exercising, reading, cooking for myself.
 
-## Leaning toward
-- A habit tracker instead of a time tracker (the first idea; see this file's git history).
+## Proposed details
+- **Quota:** a number of times, or an amount with a unit (pages, minutes), per day, week or month.
+- **Logging:** tap a habit to add one; hold it to edit.
+- **Fixing a mistake:** undo right after a tap; later, tap a day in History to change its count.
+- **Streaks:** count periods in a row (weeks, for a weekly quota), not days.
+  - Build: grows when the quota is filled. The current period can't break it until it ends.
+  - Break: grows when a period ends within the quota. Going over breaks it right away.
+- **Vacation:** pick dates, for all habits or some. Periods it touches are skipped: they neither
+  grow nor break a streak, unless the quota was filled anyway. Can be set afterwards.
+- **Widget:** each habit's bar and streak, or one habit chosen with the Parameter.
 
 ## Open questions
-1. Weekly quotas by default, with daily and monthly as choices?
-2. Does extra carry over to the next week, or does every week start empty?
-3. Habits to cut down on (limits) as well as quotas to fill?
-4. Streaks: none, or counted in weeks filled?
-5. Name (Gabit?)
-
-## Proposed first version
-- **Habits:** a name, a color and a quota: a number of times, minutes, or an amount with
-  its own unit (pages, glasses), per day, week or month.
-- **Logging:** tap a habit to add one (or its usual amount); hold for another amount or day.
-- **Timer:** for habits counted in minutes. Only the start time is saved.
-- **Pace:** the bar fills up, and turns orange when behind an even pace.
-- **Log:** every entry, newest first, with edit and Trash.
-- **History:** a calendar per habit, and how many weeks were filled.
-- **Widget:** the habits' bars, or one habit chosen with the Parameter.
+1. How is reading counted: times, minutes or pages?
+2. Which habits to break?
+3. Is vacation enough, or also earned "freezes" that save a missed week by themselves?
+4. Name (Gabit?)
 
 ## Later
+- A timer for habits counted in minutes.
 - Logging from Shortcuts: a Home Screen button, an NFC tag, arriving somewhere.
-- Filling from Apple Health (steps, workouts, sleep), passed along by a Shortcut.
-- Reminders only when behind pace.
-- Pausing a habit (vacation, sick) without it counting as missed.
-- Limits: "at most 3 takeouts a week".
-- CSV export.
+- Filling from Apple Health (workouts), passed along by a Shortcut.
+- A reminder when a streak is about to break.
 
 ## Limits of Scriptable
-- Nothing runs in the background by itself, so timers are worked out from the start time.
+- Nothing runs in the background by itself.
 - Tapping a widget opens Scriptable; it can't log in place.
 - It can't read Apple Health directly, only through a Shortcut.
