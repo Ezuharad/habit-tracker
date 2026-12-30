@@ -35,6 +35,7 @@ export function amountSheet(h, day, { set = false, timer = false } = {}) {
   const draw = () => {
     const a = $("#amt", sheet);
     a.textContent = time ? hm(value) : typed.endsWith(".") ? `${typed} ${h.unit || ""}` : amountText(h, value);
+    a.classList.toggle("long", a.textContent.length > 11);
     a.classList.toggle("zero", !value);
     ok.disabled = !set && !value;
   };

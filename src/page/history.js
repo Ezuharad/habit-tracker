@@ -96,7 +96,7 @@ function periodsView(view, only) {
   /** @typedef {ReturnType<typeof read>[number]} Col */
   let said = "";
   const button = (h, /** @type {Col} */ c, cls, inside) => {
-    if (c.on) said = `<span class="dot" style="background:${color(h)}"></span>${esc(`${h.name} · ${c.say}`)}`;
+    if (c.on) said = `<span class="dot" style="background:${color(h)}"></span>${only ? "" : `<span class="who">${esc(h.name)}</span>`}<span class="said">${esc(c.say)}</span>`;
     return `<button class="${cls} ${c.r.state}${c.now ? " now" : ""}${c.on ? " sel" : ""}${c.r.vacation && c.r.how !== "none" ? " away" : ""}" data-act="period" data-id="${h.id}:${c.a}"${c.r.how === "none" ? " disabled" : ""} aria-label="${esc(`${h.name}, ${c.say}`)}">${inside}</button>`;
   };
   // Rows share the card's height, so up to seven habits fit without it growing.

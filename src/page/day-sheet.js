@@ -18,9 +18,9 @@ export function daySheet(day) {
     $("#dayList", sheet).innerHTML = habits.map(h => {
       const v = h.days[ymd(day)] || 0, dot = `<i class="dot" style="background:${color(h)}"></i>`;
       return h.count === "times"
-        ? `<div class="set-row" data-habit="${h.id}"><span>${dot}${esc(h.name)}</span>
+        ? `<div class="set-row" data-habit="${h.id}"><span class="nm">${dot}${esc(h.name)}</span>
             <div class="stepper"><button data-by="-1" aria-label="One less"${v ? "" : " disabled"}>${I.minus}</button><b>${v}</b><button data-by="1" aria-label="One more">${I.plus}</button></div></div>`
-        : `<button class="set-row" data-habit="${h.id}"><span>${dot}${esc(h.name)}</span><span class="val">${v ? esc(amountText(h, v)) : "None"}</span>${I.disc}</button>`;
+        : `<button class="set-row" data-habit="${h.id}"><span class="nm">${dot}${esc(h.name)}</span><span class="val cut">${v ? esc(amountText(h, v)) : "None"}</span>${I.disc}</button>`;
     }).join("");
   };
   draw(); live(draw);

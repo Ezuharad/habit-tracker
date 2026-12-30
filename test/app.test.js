@@ -325,15 +325,15 @@ test("history by week: squares for every habit, bars for one, amounts when tappe
   assert.deepEqual(await Promise.all([3, 4, 5].map(async i => state(sq("h1", i)))), ["good", "good", "part"]);
   assert.equal(await sq("h1", 0).isDisabled(), true, "before the habit");
   await sq("h2", 5).click();
-  assert.equal(await page.locator(".readout").innerText(), "Reading · Nov 15 – 21: 40 of 100 pages");
+  assert.equal(await page.locator(".readout").textContent(), "ReadingNov 15 – 21: 40 of 100 pages");
   await sq("h4", 4).click();
-  assert.equal(await page.locator(".readout").innerText(), "Smoking · Nov 8 – 14: 6 of 7 days");
+  assert.equal(await page.locator(".readout").textContent(), "SmokingNov 8 – 14: 6 of 7 days");
   await page.locator(".pname").nth(1).click();
   assert.equal(await box(), at, "bars");
   assert.deepEqual(await page.locator(".bar b").allTextContents(), ["", "", "", "120", "0", "40"]);
   assert.equal(await page.locator(".bar u").count(), 3);
   await page.locator(".bar").nth(3).click();
-  assert.equal(await page.locator(".readout").innerText(), "Reading · Nov 1 – 7: 120 of 100 pages");
+  assert.equal(await page.locator(".readout").textContent(), "Nov 1 – 7: 120 of 100 pages");
   await page.click('[data-id="month"][data-act="hview"]'); assert.equal(await box(), at, "months");
   assert.equal(await page.locator(".month b").innerText(), "Jun – Nov 2026");
   assert.deepEqual((await page.locator(".bar b").allTextContents()).at(-1), "1/4", "weeks ending in November, to come included");
@@ -350,5 +350,26 @@ test("history by week: the card is as tall as the calendar with up to seven habi
     const tall = () => page.locator(".cal").evaluate(e => e.offsetHeight), day = await tall();
     await page.click('[data-id="week"]'); assert.equal(await tall(), day);
     await page.locator(".sq:enabled").last().click(); assert.equal(await tall(), day);
+  }, { data });
+});
+
+test("long names, units and amounts stay inside the screen in a day, week or amount", () => {
+  const data = makeData();
+  Object.assign(data.habits[1], { name: "Reading before going to bed", unit: "pages of a book" }); data.habits[1].days[d(18)] = 12345.5;
+  return withApp(async ({ page, sheet }) => {
+    // Every piece of text shown is within its box's sides.
+    const inside = async (sel, what) => assert.deepEqual(await page.$$eval(sel, els => els.flatMap(box => {
+      const B = box.getBoundingClientRect();
+      return [...box.children].filter(e => { const r = e.getBoundingClientRect(); return r.left < B.left - 1 || r.right > B.right + 1; }).map(e => e.textContent);
+    })), [], what);
+    await page.click('[data-act="tab"][data-id="history"]');
+    await page.locator("#cal .cell").nth(17).click(); await settle();
+    await inside("#dayList .set-row", "a day");
+    await sheet().locator('[data-habit="h2"]').click(); await settle();
+    assert.ok(await sheet().locator("#amt").evaluate(e => e.scrollWidth <= e.clientWidth && e.offsetHeight < 70), "the amount");
+    await page.keyboard.press("Escape"); await settle(); await page.keyboard.press("Escape"); await settle();
+    await page.click('[data-act="hview"][data-id="week"]');
+    await page.locator('.sq[data-id^="h2:"]').last().click(); await inside(".readout", "all habits");
+    await page.locator(".hchip").nth(1).click(); await page.locator(".bar").last().click(); await inside(".readout", "one habit");
   }, { data });
 });
