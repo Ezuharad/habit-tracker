@@ -175,9 +175,33 @@ export function progressText(h, p) {
 export const progressShort = (h, p) => p.each ? `${p.total}/${periods(p.amount, "day")}` : p.amount === 0 ? num(h, p.total) : `${num(h, p.total)}/${num(h, p.amount)}`;
 /** The ids of the options in a choice's answer, one or several. @param {any} v @returns {string[]} */
 export const picked = v => Array.isArray(v) ? v : v === undefined || v === null ? [] : [v];
+/** A time of day, from minutes since midnight: ["11:40", "PM"]. @param {number} v @returns {[string, string]} */
+export function timeParts(v) {
+  const m = ((Math.round(v) % 1440) + 1440) % 1440, h = Math.floor(m / 60);
+  return [`${h % 12 || 12}:${pad(m % 60)}`, h < 12 ? "AM" : "PM"];
+}
+export const timeText = v => timeParts(v).join(" ");
+/** The same, short: "11:40p", "7a". @param {number} v */
+export const timeShort = v => { const [t, half] = timeParts(v); return t.replace(":00", "") + half[0].toLowerCase(); };
+/** The minutes from a span's start to its end; null until it has both. @param {import("./types").Span} s */
+export const spanOf = s => s.from === undefined || s.to === undefined ? null : (s.to - s.from + 1440) % 1440;
+const spanText = s => { const t = spanOf(s); return t !== null ? `${timeText(s.from)} – ${timeText(s.to)} · ${hm(t)}` : s.from !== undefined ? `From ${timeText(s.from)}` : `Until ${timeText(s.to)}`; };
+/**
+ * Times of day as numbers that can be averaged and compared: they start after
+ * the longest stretch of the day without any, and go past 1440 for ones after
+ * midnight, so 11:30 PM and 12:30 AM are an hour apart.
+ * @param {number[]} times
+ */
+export function unroll(times) {
+  const s = [...times].sort((a, b) => a - b);
+  let start = 0, gap = -1;
+  s.forEach((t, i) => { const g = i ? t - s[i - 1] : t + 1440 - s[s.length - 1]; if (g > gap) { gap = g; start = t; } });
+  return times.map(t => t < start ? t + 1440 : t);
+}
 /** A journal answer in words. @param {import("./types").Question} q @param {import("./types").Answer} v */
 export const answerText = (q, v) => q.type === "yesno" ? (v ? "Yes" : "No")
   : q.type === "choice" ? q.options.filter(o => picked(v).includes(o.id)).map(o => o.name).join(", ")
+  : q.type === "time" ? (q.span ? spanText(v) : timeText(/** @type {number} */ (v)))
   : q.type === "number" && q.unit ? `${v} ${q.unit}` : String(v);
 /**
  * A box and whisker plot of some numbers: the middle half and the median, with
@@ -191,6 +215,12 @@ export function boxOf(nums) {
   const q1 = at(.25), q3 = at(.75), reach = 1.5 * (q3 - q1), near = s.filter(x => x >= q1 - reach && x <= q3 + reach);
   return { q1, median: at(.5), q3, from: near[0], to: near[near.length - 1], out: s.filter(x => x < near[0] || x > near[near.length - 1]) };
 }
+/** Times (in minutes) to mark an axis with, on quarters, halves or whole hours. @param {number} low @param {number} high */
+export function timeTicks(low, high) {
+  if (low === high) { low -= 30; high += 30; }
+  const step = [15, 30, 60, 120, 180, 240, 360].find(x => x >= (high - low) / 4) || 480, a = Math.floor(low / step), b = Math.ceil(high / step);
+  return Array.from({ length: b - a + 1 }, (_, i) => (a + i) * step);
+}
 /** Round numbers to mark an axis with, from at or below `low` to at or above `high`. @param {number} low @param {number} high */
 export function ticks(low, high) {
   if (low === high) { low = Math.max(0, low - 1); high += 1; }
@@ -200,7 +230,7 @@ export function ticks(low, high) {
 }
 /**
  * A question's answers from day `a` to `b`: the average, lowest and highest
- * of numbers and ranges, or how many days had each option (options since
+ * of numbers, ranges and times (unrolled) or the time between two, or how many days had each option (options since
  * removed only if they were picked then). `n` is the days answered.
  * @param {import("./types").Question} q @param {number} a @param {number} b
  */
@@ -209,6 +239,11 @@ export function summary(q, a, b) {
   /** @type {{ n: number, avg?: number, low?: number, high?: number, nums?: number[], counts?: { key: string, name: string, days: number }[] }} */
   const out = { n };
   if (!n || q.type === "text") return out;
+  if (q.type === "time") {
+    const nums = q.span ? all.map(spanOf).filter(x => x !== null) : unroll(all.map(Number));
+    if (!nums.length) return out;
+    return { n: nums.length, avg: Math.round(nums.reduce((x, y) => x + y, 0) / nums.length), low: Math.min(...nums), high: Math.max(...nums), nums };
+  }
   if (q.type === "range" || q.type === "number") {
     const nums = all.map(Number);
     return { n, avg: Math.round(nums.reduce((x, y) => x + y, 0) / n * 10) / 10, low: Math.min(...nums), high: Math.max(...nums), nums };

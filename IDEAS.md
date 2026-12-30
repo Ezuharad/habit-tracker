@@ -43,10 +43,13 @@ History), and the tabs in the order Habits, History, Journal.
 
 1.1.0: "30 minutes, 3 days a week", which the owner couldn't set on the phone.
 
+1.2.0: times in the Journal, one or a start and an end, for tracking sleep.
+
 ## Next
 - Try it on the phone: widgets, Shortcuts, Software Update.
 
 ## Later
+- A habit with a time as its goal ("in bed by 11 PM, 5 days a week"); sleep from Apple Health through a Shortcut.
 - The same for habits to break ("at most 2 days a week").
 - Journal: answering from a Shortcut.
 - Filling from Apple Health (workouts), passed along by a Shortcut.

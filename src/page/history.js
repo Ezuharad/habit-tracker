@@ -3,7 +3,7 @@
 //
 // The calendar keeps one size and place whichever month or habit is shown
 // (styles.css .cal), so nothing jumps while looking around.
-import { amountText, answerText, boxOf, dayNum, num, onVacation, periodOf, periods, picked, quotaAt, quotaNow, quotaText, streak, summary, ticks, weekMet, weekday, ymd } from "../shared/rules.js";
+import { amountText, answerText, boxOf, dayNum, hm, num, onVacation, periodOf, periods, picked, quotaAt, quotaNow, quotaText, spanOf, streak, summary, ticks, timeParts, timeShort, timeTicks, weekMet, weekday, ymd } from "../shared/rules.js";
 import { data } from "./data.js";
 import { esc, today, words } from "./helpers.js";
 import { I } from "./icons.js";
@@ -48,15 +48,14 @@ export function historyHTML() {
 }
 // Fewer answers than this don't make a box and whisker plot.
 const BOX_MIN = 5;
-/** A box and whisker plot along an axis. @param {number[]} nums */
-function boxHTML(nums) {
-  const b = boxOf(nums), marks = ticks(Math.min(...nums), Math.max(...nums)), a = marks[0], width = marks[marks.length - 1] - a;
+/** A box and whisker plot along an axis. @param {number[]} nums @param {(x: number) => string} [say] @param {typeof ticks} [marked] */
+function boxHTML(nums, say = x => (Math.round(x * 100) / 100).toLocaleString("en-US"), marked = ticks) {
+  const b = boxOf(nums), marks = marked(Math.min(...nums), Math.max(...nums)), a = marks[0], width = marks[marks.length - 1] - a;
   const at = x => `${((x - a) / width * 100).toFixed(2)}%`, wide = (x, y) => `left:${at(x)};width:${((y - x) / width * 100).toFixed(2)}%`;
-  const say = x => (Math.round(x * 100) / 100).toLocaleString("en-US");
   const spoken = `Median ${say(b.median)}, middle half ${say(b.q1)} to ${say(b.q3)}, whiskers ${say(b.from)} to ${say(b.to)}${b.out.length ? `, outliers ${b.out.map(say).join(", ")}` : ""}`;
   return `<div class="box" role="img" aria-label="${spoken}">
           <div class="track">${marks.map(x => `<u style="left:${at(x)}"></u>`).join("")}<s style="${wide(b.from, b.to)}"></s><i style="${wide(b.q1, b.q3)}"></i><b style="left:${at(b.median)}"></b>${[...new Set(b.out)].map(x => `<em style="left:${at(x)}"></em>`).join("")}</div>
-          <div class="axis">${marks.map(x => `<span style="left:${at(x)}">${x.toLocaleString("en-US")}</span>`).join("")}</div>
+          <div class="axis">${marks.map(x => `<span style="left:${at(x)}">${say(x)}</span>`).join("")}</div>
         </div>`;
 }
 // Options' colours, by their place in the question: an order that keeps
@@ -80,12 +79,14 @@ function pieHTML(q, counts, n) {
 function summaryHTML(q, a, b) {
   const s = summary(q, a, b);
   if (s.avg === undefined && !s.counts) return "";
-  const unit = q.unit ? `<small class="unit">${esc(q.unit)}</small>` : "";
+  const small = x => x ? `<small class="unit">${esc(x)}</small>` : "";
+  const say = v => q.type !== "time" ? v + small(q.unit) : q.span ? hm(v) : timeParts(v)[0] + small(timeParts(v)[1]);
+  const [low, high] = q.type !== "time" ? ["lowest", "highest"] : q.span ? ["shortest", "longest"] : ["earliest", "latest"];
   const stat = (v, name) => `<div><b>${v}</b><span>${name}</span></div>`;
   return `<section class="hero stats" id="stats" style="--c:${color(q)}">
         <div class="hero-label">${words(a, { month: "long" })}</div>
         ${s.counts && !q.many ? pieHTML(q, s.counts, s.n) : s.counts ? s.counts.map(x => `<div class="tally"><span>${esc(x.name)}</span><div class="meter"><i style="width:${(x.days / s.n * 100).toFixed(1)}%"></i></div><b>${x.days}</b></div>`).join("")
-          : `<div class="three">${stat(s.avg + unit, "average")}${stat(s.low + unit, "lowest")}${stat(s.high + unit, "highest")}</div>${q.type === "number" && s.n >= BOX_MIN ? boxHTML(s.nums) : ""}`}
+          : `<div class="three">${stat(say(s.avg), "average")}${stat(say(s.low), low)}${stat(say(s.high), high)}</div>${q.type !== "range" && s.n >= BOX_MIN ? q.type === "time" ? boxHTML(s.nums, q.span ? hm : timeShort, timeTicks) : boxHTML(s.nums) : ""}`}
       </section>`;
 }
 /** @param {{ id: string, name: string, color: string }} x */
@@ -93,6 +94,7 @@ const chipHTML = (x, ring = false) => `<button class="hchip${state.only === x.id
         <span class="dot${ring ? " ring" : ""}" style="--c:${color(x)}"></span><span>${esc(x.name)}</span></button>`;
 /** A question's answer in a calendar cell, and how strong its colour is. @param {import("../shared/types").Question} q @param {any} v @returns {[string, number]} */
 const answerCell = (q, v) => q.type === "text" ? [I.lines, .28]
+  : q.type === "time" ? [!q.span ? timeShort(v) : spanOf(v) !== null ? hm(spanOf(v)).replace(" ", "<br>") : timeShort(v.from ?? v.to), .28]
   : q.type === "range" ? [String(v), .12 + .5 * Math.max(0, Math.min(1, (v - q.min) / (q.max - q.min)))]
   : q.many ? [`${esc(answerText(q, picked(v)[0]))}${picked(v).length > 1 ? `<br>+${picked(v).length - 1}` : ""}`, .28]
   : [esc(q.type === "number" ? String(v) : answerText(q, v)), .28];

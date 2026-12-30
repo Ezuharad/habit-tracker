@@ -49,7 +49,7 @@ test("mock: sample habits, tapping, and holding to edit, with the mouse", async 
   if (process.env.SHOT) for (const s of ["#homescreen", "#lockscreen"]) await page.locator(s).screenshot({ path: `${process.env.SHOT}${s.slice(1)}.png` });
   // The sample journal: this morning's answers, and earlier days on its calendar.
   await app.locator('[data-act="tab"][data-id="journal"]').click();
-  assert.equal(await app.locator(".question").count(), 6);
+  assert.equal(await app.locator(".question").count(), 8);
   await app.locator('[data-act="tab"][data-id="history"]').click(); await app.locator('[data-act="side"][data-id="journal"]').click();
   await app.locator('[aria-label="Previous month"]').click();
   assert.ok(await app.locator(".wrote").count() > 20, "a full month of answers");

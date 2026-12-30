@@ -1,8 +1,8 @@
 // The Journal tab: the user's own questions, answered in place for one day.
-import { picked, ymd } from "../shared/rules.js";
+import { hm, pad, picked, spanOf, ymd } from "../shared/rules.js";
 import { save } from "./bridge.js";
 import { data } from "./data.js";
-import { dayName, esc, parseNum, targetOf, today } from "./helpers.js";
+import { $, dayName, esc, parseNum, targetOf, today } from "./helpers.js";
 import { I } from "./icons.js";
 import { answered, questionById, setAnswer, typeAnswer } from "./model.js";
 import { render, state, title, view } from "./render.js";
@@ -39,6 +39,13 @@ function fieldHTML(q, day) {
   const v = q.answers[ymd(day)], at = `data-q="${q.id}" data-day="${day}" aria-label="${esc(q.name)}"`;
   if (q.type === "text") return `<textarea class="ans" rows="1" ${at}>${esc(v ?? "")}</textarea>`;
   if (q.type === "number") return `<label class="ans num"><input inputmode="decimal" maxlength="9" autocomplete="off" enterkeyhint="done" ${at} value="${v ?? ""}">${q.unit ? `<span>${esc(q.unit)}</span>` : ""}</label>`;
+  if (q.type === "time") {
+    const s = /** @type {any} */ (q.span ? v || {} : { from: v }), total = q.span ? spanOf(s) : null;
+    const input = (part, name) => `<input type="time" ${at.replace(/aria-label="[^"]*"/, "")} data-part="${part}" aria-label="${esc(q.name)}${name}" value="${s[part] === undefined ? "" : `${pad(Math.floor(s[part] / 60))}:${pad(s[part] % 60)}`}">`;
+    const open = s.from === undefined || (q.span && s.to === undefined);
+    return `<div class="ans times">${input("from", q.span ? ", start" : "")}${q.span ? `<span>–</span>${input("to", ", end")}` : ""}
+      <b class="total">${total === null ? "" : hm(total)}</b>${open && day === today() ? `<button data-act="now" data-id="${q.id}">Now</button>` : ""}</div>`;
+  }
   const on = picked(v).map(String);
   return `<div class="ans opts ${q.type}">${choices(q, v).map(([k, name]) =>
     `<button data-act="answer" data-id="${q.id}:${day}:${k}" class="${on.includes(k) ? "on" : ""}" aria-pressed="${on.includes(k)}">${esc(name)}</button>`).join("")}</div>`;
@@ -65,6 +72,19 @@ export function answer(key) {
   setAnswer(q, Number(day), q.answers[ymd(Number(day))] === v ? null : v);
 }
 
+/** Fills in the time it is: a span's start, then its end. @param {string} id */
+export function answerNow(id) {
+  const q = questionById(id); if (!q) return;
+  const d = new Date(), v = d.getHours() * 60 + d.getMinutes(), was = q.answers[ymd(today())];
+  setAnswer(q, today(), q.span ? withPart(was, was && /** @type {any} */ (was).from !== undefined ? "to" : "from", v) : v);
+}
+/** A span with its start or end changed (undefined: cleared); null when it has neither. */
+function withPart(was, part, v) {
+  const s = { ...was, [part]: v };
+  if (v === undefined) delete s[part];
+  return s.from === undefined && s.to === undefined ? null : s;
+}
+
 /** Text fields are as tall as what's in them. */
 export function fitText() {
   for (const t of view.querySelectorAll("textarea")) { t.style.height = "auto"; t.style.height = `${t.scrollHeight}px`; }
@@ -75,9 +95,18 @@ export function initJournal() {
   let was = null, timer = 0;
   const field = e => { const el = targetOf(e), q = el.dataset && questionById(el.dataset.q); return q ? { el, q, day: Number(el.dataset.day) } : null; };
   const now = (q, day) => q.answers[ymd(day)] ?? null;
+  const time = ({ el, q, day }) => {
+    const m = /^(\d\d):(\d\d)/.exec(el.value), v = m ? Number(m[1]) * 60 + Number(m[2]) : undefined, had = q.answers[ymd(day)];
+    if ((q.span ? (had || {})[el.dataset.part] : had) === v) return;
+    typeAnswer(q, day, q.span ? withPart(had, el.dataset.part, v) : v ?? null);
+    const s = q.answers[ymd(day)], total = q.span && s ? spanOf(s) : null, row = el.closest(".times"), done = q.span ? total !== null : !!m;
+    $(".total", row).textContent = total === null ? "" : hm(total);
+    if (done && $("button", row)) $("button", row).remove();
+  };
   view.addEventListener("focusin", e => { const f = field(e); if (f) was = now(f.q, f.day); });
   view.addEventListener("input", e => {
     const f = field(e); if (!f) return;
+    if (f.q.type === "time") { time(f); clearTimeout(timer); timer = window.setTimeout(save, 400); return; }
     const s = f.el.value.trim(), n = f.q.type === "number" ? parseNum(s) : s;
     if (n === null && s) return;   // not a number (yet)
     typeAnswer(f.q, f.day, n === "" ? null : n);
@@ -85,10 +114,18 @@ export function initJournal() {
     clearTimeout(timer); timer = window.setTimeout(save, 400);
   });
   view.addEventListener("change", e => {
-    const f = field(e); if (!f) return;
+    const f = field(e); if (!f || f.q.type === "time") return;
     clearTimeout(timer);
     if (f.q.type === "number") f.el.value = now(f.q, f.day) ?? "";
     answered(f.q, f.day, was); was = now(f.q, f.day);
+    save();
+  });
+  // A time changes with every turn of the wheel, so it's one step to undo on
+  // leaving it. (iOS may fill in an empty one on opening without saying so.)
+  view.addEventListener("focusout", e => {
+    const f = field(e); if (!f || f.q.type !== "time") return;
+    clearTimeout(timer);
+    time(f); answered(f.q, f.day, was); was = now(f.q, f.day);
     save();
   });
   view.addEventListener("keydown", e => { if (e.key === "Enter" && targetOf(e).tagName === "INPUT") targetOf(e).blur(); });

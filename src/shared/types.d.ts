@@ -47,7 +47,7 @@ export interface Vacation {
 export interface Question {
   id: string;
   name: string;
-  type: "range" | "choice" | "number" | "yesno" | "text";
+  type: "range" | "choice" | "number" | "yesno" | "time" | "text";
   color: string;
   created: Ymd;
   /** range: whole numbers from min to max. */
@@ -57,12 +57,16 @@ export interface Question {
   options?: { id: string; name: string; gone?: boolean }[];
   /** choice: several can be picked. */
   many?: boolean;
+  /** time: a start and an end, for the time between them. */
+  span?: boolean;
   /** number. */
   unit?: string;
-  /** Each day's answer; unanswered days aren't listed. A choice is its option's id, or a list of them (many). */
+  /** Each day's answer; unanswered days aren't listed. A choice is its option's id, or a list of them (many). A time is minutes since midnight, or a Span. */
   answers: Record<Ymd, Answer>;
 }
-export type Answer = number | string | boolean | string[];
+export type Answer = number | string | boolean | string[] | Span;
+/** Minutes since midnight; either can be missing. An end before the start is the next day. */
+export interface Span { from?: number; to?: number }
 export interface Settings {
   /** The first day of the week: 0 Sunday (default), 1 Monday. */
   weekStart?: 0 | 1;

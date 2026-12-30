@@ -46,7 +46,7 @@ export const typeAnswer = (q, day, v) => put(q.id, day, v);
 /** Makes the change from `was` to the answer now one step to undo. */
 export function answered(q, day, was) {
   const now = q.answers[ymd(day)] ?? null;
-  if (now !== was) { done.push({ id: q.id, day, was, now }); undone.length = 0; }
+  if (JSON.stringify(now) !== JSON.stringify(was)) { done.push({ id: q.id, day, was, now }); undone.length = 0; }
 }
 /** A change already made (by a widget's +), so it can be undone. */
 export const madeAlready = x => { done.push(x); };

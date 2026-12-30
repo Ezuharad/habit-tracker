@@ -10,8 +10,9 @@ import { confirm, openSheet, toast } from "./sheets.js";
 
 /** @typedef {import("../shared/types").Question} Question */
 
-const TYPES = [["range", "Range"], ["choice", "Choice"], ["number", "Number"], ["yesno", "Yes/No"], ["text", "Text"]];
+const TYPES = [["range", "Range"], ["choice", "Choice"], ["number", "Number"], ["yesno", "Yes/No"], ["time", "Time"], ["text", "Text"]];
 const PICKS = [["one", "Pick One"], ["many", "Pick Several"]];
+const SPANS = [["one", "One Time"], ["span", "Start and End"]];
 const MAX_OPTIONS = 12;
 
 /** @param {Question | null} question null for a new one */
@@ -20,6 +21,7 @@ export function questionForm(question) {
   const v = {
     type: editing ? question.type : "range",
     pick: editing && question.many ? "many" : "one",
+    span: editing && question.span ? "span" : "one",
     color: editing ? question.color : COLORS.find(c => !taken.has(c)) || COLORS[data.questions.length % COLORS.length],
   };
   const locked = editing && Object.keys(question.answers).length > 0;
@@ -34,6 +36,7 @@ export function questionForm(question) {
       <div class="form" data-for="range">${pick("min", "From", 0, 1, editing ? question.min : 1)}${pick("max", "To", 2, 10, editing && question.max ? question.max : 5)}</div>
       ${locked && question.many ? "" : `<div class="seg" data-for="choice" data-seg="pick">${PICKS.map(([k, n]) => `<button data-v="${k}">${n}</button>`).join("")}</div>`}
       <div class="form" data-for="choice" id="options">${((editing && question.options) || []).filter(o => !o.gone).map(option).join("")}</div>
+      ${locked ? "" : `<div class="seg" data-for="time" data-seg="span">${SPANS.map(([k, n]) => `<button data-v="${k}">${n}</button>`).join("")}</div>`}
       <div class="form" data-for="number"><label><span>Unit</span><input id="unit" placeholder="Optional" maxlength="16" autocomplete="off" autocapitalize="none" enterkeyhint="done" value="${editing ? esc(question.unit || "") : ""}"></label></div>
       <div class="form-title">Color</div>
       <div class="group swatches">${COLORS.map(c => `<button class="swatch" data-color="${c}" style="background:var(--c-${c})" aria-label="${c}"></button>`).join("")}</div>`);
@@ -73,8 +76,9 @@ export function questionForm(question) {
     const q = question || { id: uid(), name: "", type: "text", color: "", created: ymd(today()), answers: {} };
     const old = q.options || [];
     q.name = f("qtext").value.trim(); q.type = /** @type {any} */ (v.type); q.color = v.color;
-    delete q.min; delete q.max; delete q.options; delete q.unit; delete q.many;
+    delete q.min; delete q.max; delete q.options; delete q.unit; delete q.many; delete q.span;
     if (q.type === "range") { q.min = Number(f("min").value); q.max = Number(f("max").value); }
+    if (q.type === "time" && v.span === "span") q.span = true;
     if (q.type === "number" && f("unit").value.trim()) q.unit = f("unit").value.trim();
     if (q.type === "choice") {
       const now = options().map(o => ({ id: o.id || uid(), name: o.name })), used = new Set(Object.values(q.answers).flatMap(picked));

@@ -20,6 +20,7 @@ export function makeSample(now) {
     ["Finished a chapter I'd been putting off.", "Cooked something new and it was actually good.", "Finally learned the bridge of that song.", "Quiet morning with coffee and no phone."],
     ["Long walk by the river, then dinner with friends.", "Ran farther than last week!\nLegs are sore, but worth it.", "Everyone laughed at my terrible joke.", "Finished the book. The ending was perfect."],
   ];
+  const up = i => 390 + Math.round(dice(i, 20) * 15) * 5, bed = i => (up(i) - slept(i) * 60 + 1440) % 1440;
   // Today only has the morning's answers.
   const ask = (id, name, type, color, f, more = {}, today = false) => ({ id, name, type, color, created: from, ...more,
     answers: Object.fromEntries(Array.from({ length: 84 }, (_, i) => [ymd(t - i), skipped(i) || (i === 0 && !today) ? undefined : f(i)]).filter(([, v]) => v !== undefined)) });
@@ -32,6 +33,8 @@ export function makeSample(now) {
       ask("q2", "How do you feel?", "choice", "mint", i => mood(i) >= 4 ? oneOf(["o1", "o2", "o2"], i, 5) : mood(i) === 3 ? oneOf(["o1", "o1", "o3"], i, 5) : oneOf(["o3", "o3", "o4"], i, 5), options("o", ["Calm", "Happy", "Tired", "Stressed"])),
       ask("q3", "Did you sleep well?", "yesno", "indigo", i => slept(i) >= 7, {}, true),
       ask("q4", "How long did you sleep?", "number", "blue", slept, { unit: "hours" }, true),
+      ask("q7", "When did you sleep?", "time", "purple", i => ({ from: bed(i), to: up(i) }), { span: true }, true),
+      ask("q8", "When was dinner?", "time", "green", i => 1080 + Math.round(dice(i, 21) * 18) * 5),
       ask("q6", "What did you do for fun?", "choice", "pink", i => fun(i).length ? fun(i) : undefined, { many: true, ...options("f", ["Games", "Music", "Friends", "Movie", "Hiking"]) }),
       ask("q5", "What went well today?", "text", "orange", i => dice(i, 6) < .6 ? oneOf(notes[mood(i) >= 4 ? 2 : mood(i) === 3 ? 1 : 0], i, 7) : undefined),
     ],

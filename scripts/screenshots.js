@@ -18,9 +18,18 @@ const OUT = path.join(__dirname, "..", "screenshots");
   let count = 0;
   for (const scheme of ["light", "dark"]) {
     const { data } = makeSample(new Date(FIXED_NOW));
+    const none = await openApp(browser, { colorScheme: scheme });
+    for (const tab of ["habits", "history", "journal"]) {
+      await none.page.click(`[data-act="tab"][data-id="${tab}"]`); await sleep(450);
+      await none.page.screenshot({ path: path.join(OUT, `0-empty-${tab}-${scheme}.png`) }); console.log(`  ${++count}/54 0-empty-${tab}-${scheme}`);
+    }
+    await none.page.click('[data-act="ask"]'); await sleep(450); const form = none.sheet();
+    await form.locator("#qtext").fill("When did you sleep?"); await form.locator('[data-v="time"]').click(); await form.locator('[data-v="span"]').click(); await sleep(450);
+    await none.page.screenshot({ path: path.join(OUT, `13-time-question-${scheme}.png`) }); console.log(`  ${++count}/54 13-time-question-${scheme}`);
+    await none.close();
     data.habits[3].timer = FIXED_NOW - 754000;
     const app = await openApp(browser, { data, colorScheme: scheme }), { page, sheet } = app;
-    const shot = async name => { await sleep(450); await page.screenshot({ path: path.join(OUT, `${name}-${scheme}.png`) }); console.log(`  ${++count}/40 ${name}-${scheme}`); };
+    const shot = async name => { await sleep(450); await page.screenshot({ path: path.join(OUT, `${name}-${scheme}.png`) }); console.log(`  ${++count}/54 ${name}-${scheme}`); };
     const shut = async () => { await page.keyboard.press("Escape"); await sleep(420); };
     await shot("1-habits");
     await page.click('.habit[data-id="h6"]'); await shot("2-logged");
@@ -39,8 +48,10 @@ const OUT = path.join(__dirname, "..", "screenshots");
     await page.click('.hchip[data-id="q2"]'); await summed("11-pie-choice");
     await page.click('.hchip[data-id="q3"]'); await summed("11-pie-yesno");
     await page.click('.hchip[data-id="q4"]'); await summed("11-box");
+    await page.click('.hchip[data-id="q8"]'); await summed("11-time");
+    await page.click('.hchip[data-id="q7"]'); await summed("11-span");
     await page.click('.hchip[data-id="q6"]'); await summed("11-several"); await page.click('.hchip[data-id="q6"]');
-    await page.click('[data-act="tab"][data-id="journal"]'); await page.click('[aria-label="Previous day"]'); await shot("12-journal");
+    await page.click('[data-act="tab"][data-id="journal"]'); await page.click('[aria-label="Previous day"]'); await shot("12-journal"); await page.click('[aria-label="Next day"]'); await page.evaluate(() => scrollTo(0, 330)); await shot("12-journal-times");
     await page.click('[data-act="ask"]'); await sleep(420);
     await sheet().locator("#qtext").fill("What did you eat?"); await sheet().locator('[data-v="choice"]').click(); await sheet().locator('[data-v="many"]').click();
     for (const [i, name] of ["Fruit", "Vegetables", "Sweets"].entries()) await sheet().locator("[data-opt]").nth(i).fill(name);

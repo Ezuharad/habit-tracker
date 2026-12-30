@@ -28,6 +28,7 @@ README.md has the steps; the repo is public (no personal data in code, tests, do
 - What a tap does is `habit.tap` (`tapAdds()` in `shared/rules.js`): an amount, 0 = ask, absent = the default for its `count`.
 - `data.habits` keeps habits to build before habits to break (`sortHabits`); dragging (`page/drag.js`, from Gudget) reorders within a kind.
 - Journal answers go through `setAnswer` (tapped) or `typeAnswer` + `answered` (typed: nothing is redrawn while typing, or the keyboard would close). A question's `type` is locked once it has answers (a choice can still go from one to `many`, which turns its answers into lists); options removed after being picked stay as `gone`.
+- A `time` answer is minutes since midnight, or `{ from, to }` with `span` (either can be missing). Average or compare times of day only after `unroll()`, which handles midnight.
 - A timer is only its start time (`habit.timer`); its minutes go on the day it started.
 - The calendar's weekly checks (`weekMet()` in `shared/rules.js`) must agree with `streak()` on what went well.
 - How the script was started decides what it does (`script/main.js`): widget, Shortcut text (`shared/log.js`), a widget's + (`?log=<id>`), or the app.

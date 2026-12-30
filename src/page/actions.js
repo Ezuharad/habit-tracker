@@ -5,7 +5,7 @@ import { amountSheet, timerSheet } from "./amount-sheet.js";
 import { daySheet } from "./day-sheet.js";
 import { deleteHabit, habitForm } from "./habit-form.js";
 import { $, targetOf, today } from "./helpers.js";
-import { answer, dayBy } from "./journal.js";
+import { answer, answerNow, dayBy } from "./journal.js";
 import { addTo, habitById, madeAlready, questionById, redo, undo } from "./model.js";
 import { monthBy } from "./history.js";
 import { deleteQuestion, questionForm } from "./question-form.js";
@@ -57,6 +57,7 @@ export const actions = {
   question: id => { if (state.edit) questionForm(questionById(id)); },
   delq: id => deleteQuestion(questionById(id)),
   answer: key => answer(key),
+  now: id => answerNow(id),
   step: by => dayBy(Number(by)),
   side: id => inPlace(() => { state.side = id; state.only = null; render(); }),
   pick: id => inPlace(() => { state.only = state.only === id ? null : id; render(); }),

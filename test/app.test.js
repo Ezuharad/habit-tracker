@@ -556,3 +556,44 @@ test("days a week: set in the form, logged, and shown in History", () => withApp
   h = (await saved()).habits.find(x => x.name === "Run");
   assert.deepEqual(h.quotas, [{ from: d(20), amount: 30, per: "day" }]);
 }));
+
+test("journal: a time, and a start and end with the time between", () => withApp(async ({ page, saved, sheet }) => {
+  await page.click('[data-act="tab"][data-id="journal"]');
+  const add = async (name, span) => {
+    await page.click('[data-act="ask"]'); await settle(); const s = sheet();
+    await s.locator("#qtext").fill(name); await s.locator('[data-v="time"]').click();
+    if (span) await s.locator('[data-v="span"]').click();
+    await s.locator("#save").click(); await settle();
+    return (await saved()).questions.at(-1).id;
+  };
+  const one = await add("Up at?"), span = await add("Sleep", true);
+  // It's noon.
+  await card(page, one).getByRole("button", { name: "Now" }).click(); await settle();
+  assert.equal((await answers(saved))[one], 720); assert.equal(await card(page, one).locator("input").inputValue(), "12:00");
+  assert.equal(await card(page, one).getByRole("button", { name: "Now" }).count(), 0);
+  const from = card(page, span).locator("input").nth(0), to = card(page, span).locator("input").nth(1), total = card(page, span).locator(".total");
+  await from.fill("23:40"); assert.equal(await total.innerText(), "");
+  await to.fill("07:05"); assert.equal(await total.innerText(), "7h 25m", "without leaving the field");
+  await to.blur(); await settle();
+  assert.deepEqual((await answers(saved))[span], { from: 1420, to: 425 });
+  await page.keyboard.press("Control+z"); assert.equal(await to.inputValue(), ""); assert.equal(await from.inputValue(), "23:40");
+  await card(page, span).getByRole("button", { name: "Now" }).click(); assert.equal(await total.innerText(), "12h 20m", "Now fills the end");
+  await from.fill(""); await to.fill(""); await to.blur(); await settle(); assert.equal((await answers(saved))[span], undefined, "cleared");
+}));
+
+test("journal: a month of times in History, with midnight in the middle", () => {
+  const T = [1410, 1435, 5, 25, 1420, 0], q = (id, more, f) => ({ id, name: id, type: "time", color: "blue", created: d(1), ...more, answers: Object.fromEntries(T.map((t, i) => [d(i + 2), f(t)])) });
+  return withApp(async ({ page, sheet }) => {
+    await page.click('[data-act="tab"][data-id="history"]'); await page.click('[data-act="side"][data-id="journal"]');
+    const figures = async () => (await page.locator(".three > div").allInnerTexts()).map(t => t.replace(/\s+/g, " "));
+    const fits = async () => assert.equal(await page.$$eval("#stats *", els => els.filter(e => { const b = e.getBoundingClientRect(), s = document.querySelector("#stats").getBoundingClientRect(); return b.left < s.left || b.right > s.right || (e.matches("b") && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 5); }).length), 0);
+    await page.locator('.hchip[data-id="bed"]').click();
+    assert.deepEqual(await figures(), ["11:56 PM average", "11:30 PM earliest", "12:25 AM latest"]); await fits();
+    assert.match(await page.locator(".box").getAttribute("aria-label"), /^Median 11:5\dp/);
+    assert.equal(await page.locator("#cal .cell").nth(1).locator("small").innerText(), "11:30p");
+    await page.locator('.hchip[data-id="sleep"]').click();
+    assert.deepEqual(await figures(), ["10h 4m average", "9h 35m shortest", "10h 30m longest"]); await fits();
+    await page.locator("#cal .cell").nth(1).click(); await settle();
+    assert.equal(await sheet().locator(".said").innerText(), "11:30 PM – 10:00 AM · 10h 30m");
+  }, { data: { ...makeData(), questions: [q("bed", {}, t => t), q("sleep", { span: true }, t => ({ from: t, to: 600 }))] } });
+});

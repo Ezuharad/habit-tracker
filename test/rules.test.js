@@ -156,3 +156,18 @@ test("days a week: a day counts once it has enough, and the weeks make the strea
   h.quotas.unshift({ from: d(1), amount: 100, per: "week" }); h.quotas[1].from = d(15);
   assert.deepEqual(streak(h), [3, 3], "105m, 119m, then 3 days");
 });
+
+test("times: around midnight, spans, and their marks", () => {
+  assert.deepEqual([0, 425, 720, 1420, 1500].map(r.timeText), ["12:00 AM", "7:05 AM", "12:00 PM", "11:40 PM", "1:00 AM"]);
+  assert.deepEqual([0, 420, 1420].map(r.timeShort), ["12a", "7a", "11:40p"]);
+  assert.equal(r.spanOf({ from: 1420, to: 425 }), 445); assert.equal(r.spanOf({ from: 540, to: 600 }), 60); assert.equal(r.spanOf({ from: 5 }), null);
+  assert.deepEqual(r.unroll([1410, 30]), [1410, 1470]); assert.deepEqual(r.unroll([420, 400]), [420, 400]); assert.deepEqual(r.unroll([600]), [600]);
+  const a = r.dayNum(d(1)), b = r.dayNum(d(30)), sum = (answers, more) => r.summary({ type: "time", ...more, answers }, a, b);
+  assert.equal(r.timeText(sum({ [d(2)]: 1410, [d(3)]: 30 }).avg), "12:00 AM");
+  const s = sum({ [d(2)]: { from: 1420, to: 425 }, [d(3)]: { from: 0, to: 455 }, [d(4)]: { from: 1400 } }, { span: true });
+  assert.deepEqual([s.n, s.avg, s.low, s.high], [2, 450, 445, 455]);
+  assert.deepEqual(sum({ [d(4)]: { from: 1400 } }, { span: true }).avg, undefined);
+  assert.equal(r.answerText({ type: "time", span: true }, { from: 1420, to: 425 }), "11:40 PM – 7:05 AM · 7h 25m");
+  assert.equal(r.answerText({ type: "time", span: true }, { to: 425 }), "Until 7:05 AM"); assert.equal(r.answerText({ type: "time" }, 0), "12:00 AM");
+  assert.deepEqual(r.timeTicks(1385, 1475), [1380, 1410, 1440, 1470, 1500]); assert.deepEqual(r.timeTicks(420, 420), [390, 405, 420, 435, 450]);
+});
