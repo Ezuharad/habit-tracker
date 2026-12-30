@@ -19,7 +19,7 @@ before(async () => {
 });
 after(async () => { await browser.close(); server.kill(); });
 
-test("mock: sample habits, tapping and holding with the mouse", async () => {
+test("mock: sample habits, tapping, and holding to edit, with the mouse", async () => {
   const page = await browser.newPage({ viewport: { width: 1400, height: 950 } }), errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(url);
@@ -31,6 +31,8 @@ test("mock: sample habits, tapping and holding with the mouse", async () => {
   assert.notEqual(await first.locator(".meta").innerText(), before);
   const b = await first.boundingBox();
   await page.mouse.move(b.x + 60, b.y + 30); await page.mouse.down(); await sleep(800); await page.mouse.up(); await sleep(500);
+  await app.locator("#editBtn").waitFor();
+  await page.mouse.click(b.x + 60, b.y + 30); await sleep(500);
   assert.equal(await app.locator(".layer:not(.closing) .sheet-title").innerText(), "Edit Habit");
   assert.deepEqual(errors, []);
   assert.equal(await page.locator("#banner").isVisible(), false, await page.locator("#bannerText").textContent());

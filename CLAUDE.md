@@ -21,11 +21,14 @@ The name is a placeholder: `NAME` and `FOLDER` in `src/script/config.js` (the bu
   - A vacation skips a period only if it didn't go well.
   - A build habit's first, partial period isn't a miss.
 - A habit's `kind` can't be changed; `count` only while nothing is logged (it would change what the past means).
+- What a tap does is `habit.tap` (`tapAdds()` in `shared/rules.js`): an amount, 0 = ask, absent = the default for its `count`.
+- `data.habits` keeps habits to build before habits to break (`sortHabits`); dragging (`page/drag.js`, from Gudget) reorders within a kind.
 - A timer is only its start time (`habit.timer`); its minutes go on the day it started.
 - Data model: `src/shared/types.d.ts`. Old files must keep loading (defaults in `page/data.js`).
 
 ## The owner's preferences
 - No entry log, no pace, no earned streak freezes: they said no to these.
+- Hold to jiggle, as in Gudget: drag to rearrange, tap to edit, ⊖ to delete (no Delete in the form), Done to stop.
 - No hint text in the UI; warnings before something irreversible are fine.
 - iOS look, as in Gudget: large titles with the gear, sheets that swipe down, today as an inverted cell.
 - Design for 375 pt wide first. Check dark mode.

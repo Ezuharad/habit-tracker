@@ -6,10 +6,12 @@
 import "./data.js";
 import "./bridge.js";
 import { initKeys, initTaps } from "./actions.js";
+import { initDrag } from "./drag.js";
 import { initClock, render } from "./render.js";
 
 initTaps();
 initKeys();
+initDrag();
 render();
 initClock();
 // Tell the Scriptable side the page is on screen (animation frames only run

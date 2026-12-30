@@ -23,6 +23,8 @@ README.md; the exact rules are in CLAUDE.md. Details chosen while building, open
 - The first week isn't a miss if the habit was added partway through it.
 - On vacation, a period that goes well anyway still counts, for both kinds of habit.
 
+Added in 0.2.0, both asked for by the owner: rearranging like Gudget, and what a tap does set per habit.
+
 ## Next
 - Widget: each habit's bar and streak, or one habit chosen with the Parameter.
 - Name (the owner is thinking about it). Change NAME and FOLDER in src/script/config.js, and
@@ -30,7 +32,6 @@ README.md; the exact rules are in CLAUDE.md. Details chosen while building, open
 - Installer, Software Update and releases, like Gudget.
 
 ## Later
-- Rearranging habits by holding and dragging (holding edits for now).
 - Logging from Shortcuts: a Home Screen button, an NFC tag, arriving somewhere.
 - Filling from Apple Health (workouts), passed along by a Shortcut.
 - A reminder when a streak is about to break.

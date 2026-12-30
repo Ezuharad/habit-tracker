@@ -55,6 +55,9 @@ export function quotaAt(h, n) {
 /** @param {Habit} h */
 export const quotaNow = h => h.quotas[h.quotas.length - 1];
 
+/** What a tap on the habit adds; 0 if it asks for an amount. @param {Pick<Habit, "tap" | "count">} h */
+export const tapAdds = h => h.tap ?? (h.count === "times" ? 1 : 0);
+
 /** Whether a vacation that protects the habit touches these days. @param {Data} data @param {Habit} h */
 export const onVacation = (data, h, a, b) =>
   data.vacations.some(v => v.habits.includes(h.id) && dayNum(v.from) <= b && dayNum(v.to) >= a);

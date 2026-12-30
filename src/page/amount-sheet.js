@@ -18,11 +18,11 @@ import { openSheet, toast } from "./sheets.js";
  * @param {{ set?: boolean, timer?: boolean }} [opts] set: change the day's total; timer: adding the running timer's time
  */
 export function amountSheet(h, day, { set = false, timer = false } = {}) {
-  const time = h.count === "time", was = h.days[ymd(day)] || 0;
+  const time = h.count === "time", whole = h.count !== "custom", was = h.days[ymd(day)] || 0;
   const elapsed = timer ? Math.round((Date.now() - h.timer) / 60000) : 0;
   let value = set ? was : timer ? elapsed : h.last || 0;
   let typed = "", fresh = true;   // fresh: the next key replaces what's shown
-  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", time ? "" : ".", "0", "⌫"];
+  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", whole ? "" : ".", "0", "⌫"];
   const { sheet, close } = openSheet(`
       <div class="sheet-head"><button class="link" id="cancel">Cancel</button>
         <div class="sheet-title">${esc(h.name)}</div>
@@ -42,7 +42,7 @@ export function amountSheet(h, day, { set = false, timer = false } = {}) {
   const press = k => {
     if (fresh) { typed = k === "⌫" ? (time ? digits(value) : String(value)) : ""; fresh = false; }
     if (k === "⌫") typed = typed.slice(0, -1);
-    else if (k === ".") { if (time || typed.includes(".")) return; typed = (typed || "0") + "."; }
+    else if (k === ".") { if (whole || typed.includes(".")) return; typed = (typed || "0") + "."; }
     else if (time ? typed.length >= 4 : typed.length >= 7 || /\.\d\d$/.test(typed)) return;
     else typed = typed === "0" ? k : typed + k;
     value = time ? Number(typed.slice(0, -2) || 0) * 60 + Number(typed.slice(-2) || 0) : Number(typed || 0);

@@ -27,6 +27,8 @@ export interface Habit {
   quotas: Quota[];
   /** How much was done each day; days with nothing aren't listed. */
   days: Record<Ymd, number>;
+  /** What a tap adds; 0 asks for an amount. Absent: 1 for times, else asks (tapAdds in rules.js). */
+  tap?: number;
   /** The last amount typed in, offered the next time. */
   last?: number;
   /** When the running timer was started (ms). */

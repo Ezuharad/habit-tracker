@@ -23,16 +23,21 @@ const meta = async (page, id) => (await row(page, id).locator(".meta").innerText
 const lit = (page, id) => row(page, id).locator(".streak b").innerText();
 const keys = async (s, ks) => { for (const k of ks) await s.locator(`[data-k="${k}"]`).click(); };
 const by = (saved, id) => saved.habits.find(h => h.id === id);
-async function hold(page, id) {
-  await page.evaluate(id => {
-    const el = document.querySelector(`.habit[data-id="${id}"]`);
-    const t = new Touch({ identifier: 1, target: el, clientX: 100, clientY: 200 });
-    el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [t], targetTouches: [t], changedTouches: [t] }));
-  }, id);
-  await sleep(650);
-  await page.evaluate(() => document.body.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [] })));
-  await sleep(450);
+// Hold a habit until it jiggles, drag it `dy` points, and let go.
+async function hold(page, id, dy = 0) {
+  const send = (type, y) => page.evaluate(([id, type, y]) => {
+    const el = document.querySelector(`.habit[data-id="${id}"]`), b = window.__hold = type === "touchstart" ? el.getBoundingClientRect() : window.__hold;
+    const t = new Touch({ identifier: 1, target: el, clientX: 120, clientY: b.top + 30 + y });
+    el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [t], changedTouches: [t] }));
+  }, [id, type, y]);
+  await send("touchstart", 0); await sleep(550);
+  for (let i = 1; dy && i <= 6; i++) { await send("touchmove", dy * i / 6); await sleep(16); }
+  await send("touchend", dy); await sleep(550);
 }
+const jiggling = page => page.evaluate(() => document.body.classList.contains("edit"));
+const order = page => page.$$eval(".habit", els => els.map(e => e.dataset.id).join(" "));
+// Hold, then tap: the form.
+async function edit(page, id) { if (!await jiggling(page)) await hold(page, id); await row(page, id).locator(".main").click({ force: true }); await settle(); }
 
 test("habits: progress and streaks", () => withApp(async ({ page }) => {
   assert.deepEqual(await page.locator(".form-title").allTextContents(), ["Build", "Break"]);
@@ -117,17 +122,17 @@ test("a timer left running since yesterday goes on yesterday", () => {
   }, { data });
 });
 
-test("new habit: a time quota", () => withApp(async ({ page, sheet, saved }) => {
+test("new habit: a time quota, added after the other habits to build", () => withApp(async ({ page, sheet, saved }) => {
   await page.click('[data-act="add"]'); await settle();
   const s = sheet(), save = s.locator("#save");
   assert.equal(await save.isDisabled(), true);
   await s.locator("#fname").fill("Stretching");
   await s.locator('[data-v="time"]').click();
   assert.equal(await save.isDisabled(), true, "needs a quota");
-  await s.locator("#fh").fill("1"); await s.locator("#fm").fill("15");
+  await s.locator("#qh").fill("1"); await s.locator("#qm").fill("15");
   await s.locator('[data-v="month"]').click();
   await save.click();
-  const h = (await saved()).habits[5];
+  const h = (await saved()).habits[3];
   assert.deepEqual([h.name, h.kind, h.count, h.quotas], ["Stretching", "build", "time", [{ from: d(20), amount: 75, per: "month" }]]);
   assert.equal(await meta(page, h.id), "0m of 1h 15m this month");
 }, { }));
@@ -136,7 +141,7 @@ test("new habit: breaking allows 0, building doesn't; custom needs a unit", () =
   assert.equal(await page.locator(".empty").count(), 1);
   await page.click('[data-act="add"]'); await settle();
   const s = sheet(), save = s.locator("#save");
-  await s.locator("#fname").fill("Soda"); await s.locator("#fnum").fill("0");
+  await s.locator("#fname").fill("Soda"); await s.locator("#qnum").fill("0");
   assert.equal(await save.isDisabled(), true);
   await s.locator('[data-v="break"]').click();
   assert.equal(await save.isDisabled(), false);
@@ -147,16 +152,16 @@ test("new habit: breaking allows 0, building doesn't; custom needs a unit", () =
   assert.deepEqual([h.kind, h.unit, h.quotas[0].amount], ["break", "cans", 0]);
 }, { data: null }));
 
-test("holding a habit edits it: the quota changes from today, and weeks to days asks first", () => withApp(async ({ page, sheet, saved }) => {
-  await hold(page, "h1");
+test("editing: the quota changes from today, and weeks to days asks first", () => withApp(async ({ page, sheet, saved }) => {
+  await edit(page, "h1");
   const s = sheet();
   assert.equal(await s.locator(".sheet-title").innerText(), "Edit Habit");
   assert.equal(d(20) in (((await saved()) || makeData()).habits[0].days), false, "holding doesn't log");
   assert.equal(await s.locator('[data-seg="kind"], [data-seg="count"]').count(), 0);
-  await s.locator("#fnum").fill("2"); await s.locator("#save").click(); await settle();
+  await s.locator("#qnum").fill("2"); await s.locator("#save").click(); await settle();
   assert.deepEqual(by(await saved(), "h1").quotas, [{ from: d(1), amount: 3, per: "week" }, { from: d(20), amount: 2, per: "week" }]);
   assert.equal(await lit(page, "h1"), "3");
-  await hold(page, "h1");
+  await edit(page, "h1");
   await sheet().locator('[data-v="day"]').click(); await sheet().locator("#save").click(); await settle();
   assert.match(await sheet().locator(".as-msg").innerText(), /streak counts weeks/);
   await sheet().locator("#yes").click(); await settle();
@@ -165,7 +170,7 @@ test("holding a habit edits it: the quota changes from today, and weeks to days 
 
 test("deleting a habit asks first", () => withApp(async ({ page, sheet, saved }) => {
   await hold(page, "h5");
-  await sheet().locator("#delete").click(); await settle();
+  await row(page, "h5").locator(".del").click({ force: true }); await settle();
   await sheet().locator("#yes").click(); await settle();
   assert.equal(by(await saved(), "h5"), undefined);
   assert.equal(await row(page, "h5").count(), 0);
@@ -235,3 +240,43 @@ test("nothing is wider than the screen, with long names and big numbers", () => 
     }
   }, { data });
 });
+
+test("rearranging: hold and drag, only within Build or Break", () => withApp(async ({ page, saved, sheet }) => {
+  assert.equal(await order(page), "h1 h2 h3 h4 h5");
+  await hold(page, "h1", 190);
+  assert.equal(await order(page), "h2 h3 h1 h4 h5");
+  assert.deepEqual((await saved()).habits.map(h => h.id), ["h2", "h3", "h1", "h4", "h5"]);
+  assert.equal(await jiggling(page), true);
+  await hold(page, "h2", 700);
+  assert.equal(await order(page), "h3 h1 h2 h4 h5", "stays in its section");
+  await hold(page, "h5", -400);
+  assert.equal(await order(page), "h3 h1 h2 h5 h4");
+  assert.deepEqual((await saved()).habits[0].days, makeData().habits[2].days, "nothing was logged");
+  await page.click("#editBtn");
+  assert.equal(await jiggling(page), false);
+  assert.equal(await sheet().count(), 0);
+  await page.click('[data-act="tab"][data-id="history"]');
+  assert.deepEqual((await page.locator(".hchip").allInnerTexts()).map(s => s.trim()), ["Guitar", "Exercise", "Reading", "Takeout", "Smoking"]);
+}));
+
+test("what a tap does is set per habit: pages add a set amount, times ask", () => withApp(async ({ page, sheet, saved }) => {
+  await edit(page, "h2");
+  assert.equal(await sheet().locator("#taprows").isVisible(), false, "asks, as before the setting existed");
+  await sheet().locator('[data-v="add"]').click();
+  assert.equal(await sheet().locator("#save").isDisabled(), true, "needs an amount");
+  await sheet().locator("#tnum").fill("5"); await sheet().locator("#save").click(); await settle();
+  await edit(page, "h1");
+  assert.equal(await sheet().locator("#tnum").inputValue(), "1");
+  await sheet().locator('[data-v="ask"]').click(); await sheet().locator("#save").click(); await settle();
+  await edit(page, "h3");
+  await sheet().locator('[data-v="add"]').click(); await sheet().locator("#tm").fill("15"); await sheet().locator("#save").click(); await settle();
+  await page.click("#editBtn");
+  await row(page, "h2").click(); await row(page, "h3").click();
+  assert.equal(by(await saved(), "h2").days[d(20)], 5);
+  assert.equal(by(await saved(), "h3").days[d(20)], 15);
+  await row(page, "h1").click(); await settle();
+  assert.equal(await sheet().locator('[data-k="."]').count(), 0);
+  await keys(sheet(), "3"); assert.equal(await sheet().locator("#amt").innerText(), "3 times");
+  await sheet().locator("#ok").click();
+  assert.equal(by(await saved(), "h1").days[d(20)], 3);
+}));
