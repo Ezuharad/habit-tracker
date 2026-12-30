@@ -1,4 +1,4 @@
-// Sample habits for the mock, dated from the mock's "today" (`now`, a Date).
+// Sample habits and journal for the mock, dated from the mock's "today" (`now`, a Date).
 export function makeSample(now) {
   const t = Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
   const ymd = n => new Date(n * 86400000).toISOString().slice(0, 10);
@@ -6,19 +6,34 @@ export function makeSample(now) {
   // f(days ago) says how much was done that day.
   const days = f => Object.fromEntries(Array.from({ length: 84 }, (_, i) => [ymd(t - i), f(i)]).filter(([, v]) => v));
   const quota = (amount, per) => [{ from, amount, per }];
-  // f(days ago) answers a question for the last 40 days; undefined skips one.
-  const ask = (id, name, type, color, f, more = {}) => ({ id, name, type, color, created: ymd(t - 40), ...more,
-    answers: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [ymd(t - i), f(i)]).filter(([, v]) => v !== undefined)) });
+  // The journal, 12 weeks of it. The days hang together: a short night makes a
+  // worse day, and a good day has more in it. dice(i, k) is a fixed "random"
+  // number from 0 to 1, so the sample is the same every time.
+  const dice = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+  const slept = i => 5 + Math.round((dice(i, 1) + dice(i, 2)) * 4) / 2;
+  const mood = i => Math.max(1, Math.min(5, Math.round(slept(i) - 4.6 + dice(i, 3) * 2.4)));
+  const skipped = i => i > 0 && dice(i, 4) < .08;
+  const oneOf = (list, i, k) => list[Math.floor(dice(i, k) * list.length)];
+  const fun = i => ["f1", "f2", "f3", "f4", "f5"].filter((_, n) => dice(i, 10 + n) < mood(i) * .11);
+  const notes = [
+    ["Got through the day, and went to bed early.", "Rain all day, but the soup turned out well.", "A friend called at just the right time."],
+    ["Finished a chapter I'd been putting off.", "Cooked something new and it was actually good.", "Finally learned the bridge of that song.", "Quiet morning with coffee and no phone."],
+    ["Long walk by the river, then dinner with friends.", "Ran farther than last week!\nLegs are sore, but worth it.", "Everyone laughed at my terrible joke.", "Finished the book. The ending was perfect."],
+  ];
+  // Today only has the morning's answers.
+  const ask = (id, name, type, color, f, more = {}, today = false) => ({ id, name, type, color, created: from, ...more,
+    answers: Object.fromEntries(Array.from({ length: 84 }, (_, i) => [ymd(t - i), skipped(i) || (i === 0 && !today) ? undefined : f(i)]).filter(([, v]) => v !== undefined)) });
+  const options = (key, names) => ({ options: names.map((name, i) => ({ id: `${key}${i + 1}`, name })) });
   return { data: {
     version: 1,
     settings: {},
     questions: [
-      ask("q1", "How was your day?", "range", "yellow", i => i === 9 ? undefined : 1 + (i * 7 + (i >> 2)) % 5, { min: 1, max: 5 }),
-      ask("q2", "How do you feel?", "choice", "mint", i => i ? ["o1", "o2", "o3", "o4"][(i * 5 + (i >> 1)) % 4] : undefined, { options: [{ id: "o1", name: "Calm" }, { id: "o2", name: "Happy" }, { id: "o3", name: "Tired" }, { id: "o4", name: "Stressed" }] }),
-      ask("q3", "Did you sleep well?", "yesno", "indigo", i => i % 4 !== 2),
-      ask("q4", "How long did you sleep?", "number", "blue", i => 6 + (i * 3) % 5 / 2, { unit: "hours" }),
-      ask("q6", "What did you do for fun?", "choice", "pink", i => i % 3 === 2 ? undefined : i % 3 ? ["f1", "f3"] : ["f2"], { many: true, options: [{ id: "f1", name: "Games" }, { id: "f2", name: "Music" }, { id: "f3", name: "Friends" }, { id: "f4", name: "Movie" }] }),
-      ask("q5", "What went well today?", "text", "orange", i => i % 3 === 1 ? "Finished the book, and had a long walk by the river." : undefined),
+      ask("q1", "How was your day?", "range", "yellow", mood, { min: 1, max: 5 }),
+      ask("q2", "How do you feel?", "choice", "mint", i => mood(i) >= 4 ? oneOf(["o1", "o2", "o2"], i, 5) : mood(i) === 3 ? oneOf(["o1", "o1", "o3"], i, 5) : oneOf(["o3", "o3", "o4"], i, 5), options("o", ["Calm", "Happy", "Tired", "Stressed"])),
+      ask("q3", "Did you sleep well?", "yesno", "indigo", i => slept(i) >= 7, {}, true),
+      ask("q4", "How long did you sleep?", "number", "blue", slept, { unit: "hours" }, true),
+      ask("q6", "What did you do for fun?", "choice", "pink", i => fun(i).length ? fun(i) : undefined, { many: true, ...options("f", ["Games", "Music", "Friends", "Movie", "Hiking"]) }),
+      ask("q5", "What went well today?", "text", "orange", i => dice(i, 6) < .6 ? oneOf(notes[mood(i) >= 4 ? 2 : mood(i) === 3 ? 1 : 0], i, 7) : undefined),
     ],
     vacations: [{ id: "v1", from: ymd(t - 45), to: ymd(t - 40), habits: ["h1", "h2", "h3", "h4"] }],
     habits: [

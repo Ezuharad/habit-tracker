@@ -47,6 +47,12 @@ test("mock: sample habits, tapping, and holding to edit, with the mouse", async 
   await app.locator(".habit", { hasText: "3 today" }).waitFor({ timeout: 8000 });
   assert.equal(await page.locator(".wg.overflow, .wg-err").count(), 0, "widgets fit");
   if (process.env.SHOT) for (const s of ["#homescreen", "#lockscreen"]) await page.locator(s).screenshot({ path: `${process.env.SHOT}${s.slice(1)}.png` });
+  // The sample journal: this morning's answers, and earlier days on its calendar.
+  await app.locator('[data-act="tab"][data-id="journal"]').click();
+  assert.equal(await app.locator(".question").count(), 6);
+  await app.locator('[data-act="tab"][data-id="history"]').click(); await app.locator('[data-act="side"][data-id="journal"]').click();
+  await app.locator('[aria-label="Previous month"]').click();
+  assert.ok(await app.locator(".dots i").count() > 80, "a full month of answers");
   assert.deepEqual(errors, []);
   assert.equal(await page.locator("#banner").isVisible(), false, await page.locator("#bannerText").textContent());
   await page.close();

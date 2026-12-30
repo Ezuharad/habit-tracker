@@ -7,8 +7,8 @@ export default {
   dataPath: "HabitTracker/data.json",
   tile: ["#ffb340", "#ff9500"],
   note: "Data stays in this browser.",
-  sampleLabel: "Load sample habits",
-  sampleLog: "Loaded sample habits",
+  sampleLabel: "Load sample habits and journal",
+  sampleLog: "Loaded sample habits and journal",
   sample: now => makeSample(now),
   empty: () => ({ data: { version: 1, habits: [], questions: [], vacations: [], settings: {} } }),
   widgets: true,
@@ -25,5 +25,5 @@ export default {
       catch (err) { sim.showError(String(err)); }
     };
   },
-  stats: d => `${(d.habits || []).length} habits · ${(d.vacations || []).length} vacations`,
+  stats: d => `${(d.habits || []).length} habits · ${(d.questions || []).length} questions · ${(d.vacations || []).length} vacations`,
 };

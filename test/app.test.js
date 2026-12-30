@@ -397,7 +397,10 @@ test("journal: earlier days, from the arrows and from History", () => withJourna
   assert.equal(await cell.locator(".dots i").count(), 4); assert.equal(await page.locator(".dots i").count(), 4, "no habits");
   await page.locator('.hchip[data-id="q2"]').click(); assert.equal(await box(), at);
   assert.equal(await cell.locator("small").innerText(), "Tired"); assert.equal(await page.locator(".cell.did").count(), 1);
-  assert.deepEqual(await page.locator(".tally").allInnerTexts().then(x => x.map(t => t.replace(/\s+/g, " "))), ["Calm 0", "Tired 1", "Happy 0"]);
+  assert.deepEqual(await page.locator(".key > div").allInnerTexts().then(x => x.map(t => t.replace(/\s+/g, " "))), ["Calm 0", "Tired 1", "Happy 0"]);
+  assert.equal(await page.locator(".pie circle").count(), 1, "all one answer: a whole circle");
+  const fill = (sel, prop, before) => page.locator(sel).first().evaluate((e, [p, b]) => getComputedStyle(e, b)[p], [prop, before]);
+  assert.equal(await fill(".pie circle", "fill"), await fill(".cell.did", "backgroundColor", "::before"), "the calendar's color is the pie's");
   await cell.click(); await settle();
   assert.deepEqual(await entries(), ["Feeling: Tired"], "only the picked question");
   await page.keyboard.press("Escape"); await settle(); await page.locator('.hchip[data-id="q1"]').click();
@@ -461,6 +464,7 @@ test("journal: a choice can take several options, and one with answers can chang
   assert.equal(await card(page, "q2").locator("button.on").count(), 2);
   await page.click('[data-act="tab"][data-id="history"]'); await page.click('[data-act="side"][data-id="journal"]'); await page.locator('.hchip[data-id="q2"]').click();
   assert.equal(await page.locator(".cell.today small").innerText(), "Calm\n+1");
+  assert.equal(await page.locator(".pie").count(), 0); assert.equal(await page.locator(".tally").count(), 3, "several: bars");
   await page.locator(".cell.today").click(); await settle();
   assert.equal(await sheet().locator(".said").innerText(), "Calm, Happy");
   await sheet().locator(".entry").click(); await settle();

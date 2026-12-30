@@ -46,6 +46,23 @@ export function historyHTML() {
       <div class="chips">${items.map(x => chipHTML(x, "kind" in x && x.kind === "break")).join("")}</div>
       ${only ? statsHTML(only) : asked ? summaryHTML(asked, a, b) : ""}`;
 }
+// Options' colours, by their place in the question: an order that keeps
+// neighbours apart for colour-blind eyes too. Past the last, gray.
+const SLICES = ["blue", "orange", "purple", "green", "indigo", "pink", "teal"];
+/** The colour of a yes/no or a pick-one answer, on the pie and the calendar. @param {import("../shared/types").Question} q @param {string} key */
+const answerColor = (q, key) => q.type === "yesno" ? (key === "true" ? color(q) : q.color === "gray" ? "var(--ter)" : "var(--c-gray)")
+  : `var(--c-${SLICES[q.options.findIndex(o => o.id === key)] || "gray"})`;
+/** Answers that exclude each other, as a pie with each one's days beside it. @param {import("../shared/types").Question} q @param {{ key: string, name: string, days: number }[]} counts @param {number} n */
+function pieHTML(q, counts, n) {
+  let at = 0;
+  const point = x => `${(50 + 48 * Math.sin(x * 2 * Math.PI)).toFixed(2)} ${(50 - 48 * Math.cos(x * 2 * Math.PI)).toFixed(2)}`;
+  const slices = counts.filter(x => x.days).map(x => {
+    const from = at, part = x.days / n, fill = `style="fill:${answerColor(q, x.key)}"`; at += part;
+    return part === 1 ? `<circle cx="50" cy="50" r="48" ${fill}/>` : `<path d="M50 50L${point(from)}A48 48 0 ${part > .5 ? 1 : 0} 1 ${point(at)}Z" ${fill}/>`;
+  }).join("");
+  return `<div class="pie"><svg viewBox="0 0 100 100" aria-hidden="true">${slices}</svg><div class="key">${counts.map(x =>
+    `<div${x.days ? "" : ' class="zero"'}><span class="dot" style="background:${answerColor(q, x.key)}"></span><span>${esc(x.name)}</span><b>${x.days}</b></div>`).join("")}</div></div>`;
+}
 /** The shown month's answers to the picked question, summed up. @param {import("../shared/types").Question} q @param {number} a @param {number} b */
 function summaryHTML(q, a, b) {
   const s = summary(q, a, b);
@@ -53,7 +70,7 @@ function summaryHTML(q, a, b) {
   const stat = (v, name) => `<div><b>${v}</b><span>${name}</span></div>`;
   return `<section class="hero stats" id="stats" style="--c:${color(q)}">
         <div class="hero-label">${words(a, { month: "long" })}${q.unit ? ` · ${esc(q.unit)}` : ""}</div>
-        ${s.counts ? s.counts.map(([name, k]) => `<div class="tally"><span>${esc(name)}</span><div class="meter"><i style="width:${(k / s.n * 100).toFixed(1)}%"></i></div><b>${k}</b></div>`).join("")
+        ${s.counts && !q.many ? pieHTML(q, s.counts, s.n) : s.counts ? s.counts.map(x => `<div class="tally"><span>${esc(x.name)}</span><div class="meter"><i style="width:${(x.days / s.n * 100).toFixed(1)}%"></i></div><b>${x.days}</b></div>`).join("")
           : `<div class="three">${stat(s.avg, "average")}${stat(s.low, "lowest")}${stat(s.high, "highest")}</div>`}
       </section>`;
 }
@@ -64,7 +81,7 @@ const chipHTML = (x, ring = false) => `<button class="hchip${state.only === x.id
 const answerCell = (q, v) => q.type === "text" ? [I.lines, .28]
   : q.type === "range" ? [String(v), .12 + .5 * Math.max(0, Math.min(1, (v - q.min) / (q.max - q.min)))]
   : q.many ? [`${esc(answerText(q, picked(v)[0]))}${picked(v).length > 1 ? `<br>+${picked(v).length - 1}` : ""}`, .28]
-  : [esc(q.type === "number" ? String(v) : answerText(q, v)), v === false ? .1 : .28];
+  : [esc(q.type === "number" ? String(v) : answerText(q, v)), .28];
 /** @param {number} n @param {number} first the month's first day @param {number} lead empty places before it @param {number} t today @param {Habit | undefined} only @param {import("../shared/types").Question | undefined} asked */
 function cellHTML(n, first, lead, t, only, asked) {
   const key = ymd(n), d = n - first + 1;
@@ -77,7 +94,7 @@ function cellHTML(n, first, lead, t, only, asked) {
   const at = lead + d - 1;
   let inside = "", style = `grid-area:${Math.floor(at / 7) + 1}/${at % 7 + 1}`;
   if (asked) {
-    if (said !== undefined) { const [text, o] = answerCell(asked, said); style += `;--c:${color(asked)};--o:${o.toFixed(2)}`; inside = `<small>${text}</small>`; }
+    if (said !== undefined) { const [text, o] = answerCell(asked, said); style += `;--c:${asked.type === "yesno" || (asked.type === "choice" && !asked.many) ? answerColor(asked, String(said)) : color(asked)};--o:${o.toFixed(2)}`; inside = `<small>${text}</small>`; }
   } else if (only) {
     if (did.length) { style += `;--c:${color(only)}`; inside = `<small>${num(only, only.days[key]).replace(" ", "<br>")}</small>`; }
   } else inside = `<span class="dots">${told.slice(0, 6).map(q => `<i style="--c:${color(q)}"></i>`).join("")}${did.slice(0, 6).map(h => `<i class="${h.kind === "break" ? "ring" : ""}" style="--c:${color(h)}"></i>`).join("")}</span>`;

@@ -125,9 +125,9 @@ test("answerText: every type in words", () => {
 test("summary: a question's answers within some days", () => {
   const a = r.dayNum(d(1)), b = r.dayNum(d(30)), sum = q => r.summary(q, a, b);
   assert.deepEqual(sum({ type: "number", answers: { [d(2)]: 7, [d(3)]: 8, [d(4)]: 8, "2026-10-31": 1 } }), { n: 3, avg: 7.7, low: 7, high: 8 });
-  assert.deepEqual(sum({ type: "yesno", answers: { [d(2)]: true, [d(3)]: false, [d(4)]: true } }).counts, [["Yes", 2], ["No", 1]]);
+  assert.deepEqual(sum({ type: "yesno", answers: { [d(2)]: true, [d(3)]: false, [d(4)]: true } }).counts.map(x => [x.name, x.days]), [["Yes", 2], ["No", 1]]);
   const options = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C", gone: true }, { id: "e", name: "E", gone: true }];
-  assert.deepEqual(sum({ type: "choice", many: true, options, answers: { [d(2)]: ["a", "c"], [d(3)]: ["a"] } }).counts, [["A", 2], ["B", 0], ["C", 1]]);
+  assert.deepEqual(sum({ type: "choice", many: true, options, answers: { [d(2)]: ["a", "c"], [d(3)]: ["a"] } }).counts.map(x => [x.name, x.days]), [["A", 2], ["B", 0], ["C", 1]]);
   assert.deepEqual(sum({ type: "text", answers: { [d(2)]: "x" } }), { n: 1 });
   assert.deepEqual(sum({ type: "range", min: 1, max: 5, answers: {} }), { n: 0 });
 });
