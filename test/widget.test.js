@@ -45,6 +45,7 @@ test("widgets fit on small and standard phones, also with long names and numbers
   const page = await browser.newPage();
   const big = makeData();
   big.habits[0].name = "Exercise with a very long name indeed"; big.habits[1].days[d(18)] = 123456;
+  big.habits[2].quotas = [{ from: d(1), amount: 3, per: "week", each: 135 }]; big.habits[2].days[d(20)] = 95;   // 2h 15m on 3 days a week
   for (const [sw, sh] of [[375, 812], [390, 844]]) for (const data of [makeData(), big]) for (const family of ["small", "medium", "large"]) for (const h of [null, ...data.habits]) {
     const w = await buildWidget(data, family, h && h.name, { width: sw, height: sh });
     await page.setContent(`<body>${widgetToHTML(w, family, sw)}</body>`);

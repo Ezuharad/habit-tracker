@@ -41,10 +41,13 @@ History), and the tabs in the order Habits, History, Journal.
 
 1.0.0: named Groutine by the owner, with an installer and Software Update like Gudget's.
 
+1.1.0: "30 minutes, 3 days a week", which the owner couldn't set on the phone.
+
 ## Next
 - Try it on the phone: widgets, Shortcuts, Software Update.
 
 ## Later
+- The same for habits to break ("at most 2 days a week").
 - Journal: answering from a Shortcut.
 - Filling from Apple Health (workouts), passed along by a Shortcut.
 - Starting and stopping timers from Shortcuts ("Guitar start").

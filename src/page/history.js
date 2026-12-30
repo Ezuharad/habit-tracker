@@ -3,7 +3,7 @@
 //
 // The calendar keeps one size and place whichever month or habit is shown
 // (styles.css .cal), so nothing jumps while looking around.
-import { amountText, answerText, boxOf, dayNum, num, onVacation, periodOf, periods, picked, quotaNow, streak, summary, ticks, weekMet, weekday, ymd } from "../shared/rules.js";
+import { amountText, answerText, boxOf, dayNum, num, onVacation, periodOf, periods, picked, quotaAt, quotaNow, quotaText, streak, summary, ticks, weekMet, weekday, ymd } from "../shared/rules.js";
 import { data } from "./data.js";
 import { esc, today, words } from "./helpers.js";
 import { I } from "./icons.js";
@@ -110,7 +110,8 @@ function cellHTML(n, first, lead, t, only, asked) {
   if (asked) {
     if (said !== undefined) { const [text, o] = answerCell(asked, said); style += `;--c:${asked.type === "yesno" || (asked.type === "choice" && !asked.many) ? answerColor(asked, String(said)) : color(asked)};--o:${o.toFixed(2)}`; inside = `<small>${text}</small>`; }
   } else if (only) {
-    if (did.length) { style += `;--c:${color(only)}`; inside = `<small>${num(only, only.days[key]).replace(" ", "<br>")}</small>`; }
+    // Fainter if it wasn't enough for the day to count.
+    if (did.length) { style += `;--c:${color(only)}${only.days[key] < (quotaAt(only, n).each || 0) ? ";--o:.1" : ""}`; inside = `<small>${num(only, only.days[key]).replace(" ", "<br>")}</small>`; }
   } else if (journal) inside = told.length ? `<span class="wrote">${I.tick}</span>` : "";
   else inside = `<span class="dots">${did.slice(0, 6).map(h => `<i class="${h.kind === "break" ? "ring" : ""}" style="--c:${color(h)}"></i>`).join("")}</span>`;
   return `<button class="cell${n === t ? " today" : ""}${away ? " away" : ""}${said !== undefined || (only && did.length) ? " did" : ""}" data-act="day" data-id="${n}"${n > t ? " disabled" : ""} aria-label="${esc(label)}" style="${style}"><span class="d">${d}</span>${inside}</button>`;
@@ -120,7 +121,7 @@ function statsHTML(h) {
   const s = streak(data, h, today()), q = quotaNow(h);
   const stat = (v, name) => `<div><b>${v}</b><span>${name}</span></div>`;
   return `<section class="hero stats" id="stats">
-        <div class="hero-label">${h.kind === "build" ? "At least" : "At most"} ${esc(amountText(h, q.amount))} a ${q.per}</div>
+        <div class="hero-label">${h.kind === "build" ? "At least" : "At most"} ${esc(quotaText(h, q))}</div>
         <div class="three">${stat(`<i class="fl${s.now ? " lit" : ""}">${I.flame}</i>${s.now}`, `${periods(s.now, s.per).split(" ")[1]} now`)}${stat(s.best, "best")}${stat(`${s.good}<small> of ${s.of}</small>`, h.kind === "build" ? "filled" : "kept")}</div>
       </section>`;
 }

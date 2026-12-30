@@ -529,3 +529,30 @@ test("software update: a newer build that isn't signed with the owner's keys is 
       assert.equal(ctx.files[SCRIPT_FILE], "// the script as installed");
     }, { release: r });
 });
+
+test("days a week: set in the form, logged, and shown in History", () => withApp(async ({ page, saved, sheet }) => {
+  await page.click('[data-act="add"]'); await settle();
+  const s = sheet(), days = s.locator("#qdays"), ok = s.locator("#save");
+  assert.equal(await days.isVisible(), false, "a week's quota");
+  await s.locator("#fname").fill("Run"); await s.locator('[data-v="time"]').click(); await s.locator("#qm").fill("30");
+  await s.locator('[data-v="day"]').click(); assert.equal(await days.inputValue(), "7");
+  await s.locator('[data-v="break"]').click(); assert.equal(await days.isVisible(), false); await s.locator('[data-v="build"]').click();
+  for (const bad of ["", "0", "8"]) { await days.fill(bad); assert.equal(await ok.isDisabled(), true, `"${bad}"`); }
+  await days.fill("3"); await ok.click(); await settle();
+  let h = (await saved()).habits.find(x => x.name === "Run");
+  assert.deepEqual(h.quotas, [{ from: d(20), amount: 3, per: "week", each: 30 }]);
+  assert.equal(await meta(page, h.id), "0 of 3 days · 0m of 30m today");
+  await row(page, h.id).click(); await settle(); await keys(sheet(), ["2", "0"]); await sheet().locator("#ok").click(); await settle();
+  assert.equal(await meta(page, h.id), "0 of 3 days · 20m of 30m today");
+  await row(page, h.id).click(); await settle(); await keys(sheet(), ["1", "0"]); await sheet().locator("#ok").click(); await settle();
+  assert.equal(await meta(page, h.id), "1 of 3 days · 30m of 30m today");
+  await page.click('[data-act="tab"][data-id="history"]'); await page.locator(`.hchip[data-id="${h.id}"]`).click();
+  assert.equal(await page.locator("#stats .hero-label").textContent(), "At least 30m a day, 3 days a week");
+  await page.click('[data-act="tab"][data-id="habits"]');
+  // Editing shows it the same way; all 7 days is a plain daily quota.
+  await edit(page, h.id);
+  assert.deepEqual([await sheet().locator("#qm").inputValue(), await sheet().locator("#qdays").inputValue(), await sheet().locator('[data-seg="per"] .on').innerText()], ["30", "3", "Day"]);
+  await sheet().locator("#qdays").fill("7"); await sheet().locator("#save").click(); await settle();
+  h = (await saved()).habits.find(x => x.name === "Run");
+  assert.deepEqual(h.quotas, [{ from: d(20), amount: 30, per: "day" }]);
+}));

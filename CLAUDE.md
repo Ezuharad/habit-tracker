@@ -23,6 +23,7 @@ README.md has the steps; the repo is public (no personal data in code, tests, do
   - Only the latest run of quotas with the same `per` counts; changing `per` starts over (the form asks first).
   - A vacation skips a period only if it didn't go well.
   - A build habit's first, partial period isn't a miss.
+- "30m a day, 3 days a week" is a weekly quota with `each` (30): its `amount` is days. Always count with `doneIn()`, never `totalIn()`, when comparing with a quota. Only for habits to build.
 - A habit's `kind` can't be changed; `count` only while nothing is logged (it would change what the past means).
 - What a tap does is `habit.tap` (`tapAdds()` in `shared/rules.js`): an amount, 0 = ask, absent = the default for its `count`.
 - `data.habits` keeps habits to build before habits to break (`sortHabits`); dragging (`page/drag.js`, from Gudget) reorders within a kind.

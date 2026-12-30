@@ -63,13 +63,15 @@ export function redo() {
 /**
  * Change a habit's quota from today on. Earlier periods keep the old one
  * (rules.js streak()).
- * @param {Habit} h @param {number} amount @param {import("../shared/types").Per} per
+ * @param {Habit} h @param {Omit<import("../shared/types").Quota, "from">} quota
  */
-export function setQuota(h, amount, per) {
+export function setQuota(h, quota) {
+  const same = q => q.amount === quota.amount && q.per === quota.per && q.each === quota.each;
   const now = quotaNow(h), t = today();
-  if (now.amount === amount && now.per === per) return;
-  if (h.quotas.length > 1 && dayNum(now.from) === t) h.quotas.pop();   // changed twice today: only the last counts
-  else if (h.quotas.length === 1 && dayNum(now.from) === t) { now.amount = amount; now.per = per; return; }
-  const last = quotaNow(h);
-  if (last.amount !== amount || last.per !== per) h.quotas.push({ from: ymd(t), amount, per });
+  if (same(now)) return;
+  if (dayNum(now.from) === t) {   // changed twice today: only the last counts
+    h.quotas.pop();
+    if (!h.quotas.length) { h.quotas.push({ from: now.from, ...quota }); return; }
+  }
+  if (!same(quotaNow(h))) h.quotas.push({ from: ymd(t), ...quota });
 }

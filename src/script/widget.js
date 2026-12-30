@@ -5,7 +5,7 @@
 // Scriptable's widgets can't do anything in place: a tap opens a link. In
 // medium and large ones every habit has a + whose link logs it (main.js);
 // a small one has room for one link only, so with one habit it's all +.
-import { progress, progressShort, progressText, periods, streak, dayOf } from "../shared/rules.js";
+import { num, progress, progressShort, progressText, periods, streak, dayOf } from "../shared/rules.js";
 
 /** @typedef {import("../shared/types").Habit} Habit */
 /** @typedef {{ h: Habit, p: ReturnType<typeof progress>, s: ReturnType<typeof streak> }} Row */
@@ -75,6 +75,9 @@ function plus(parent, r, size) {
   return b;
 }
 
+// How much is done, in words that fit a small widget.
+const progressLine = r => r.p.each ? `${progressShort(r.h, r.p)} · ${num(r.h, r.p.now)}/${num(r.h, r.p.each)}` : progressText(r.h, r.p);
+
 // A habit in a list: dot, name, how much is done, the streak, a bar under
 // them, and (if there's room) its +.
 function habitRow(parent, r, width, withPlus) {
@@ -116,7 +119,7 @@ function oneHabit(w, r, width, family) {
   if (family === "small") text(w, best, 12, WC.sec);
   else { mid.addSpacer(8); text(mid, r.s.best > r.s.now ? `${periods(r.s.now, r.s.per).split(" ")[1]} · ${best}` : best, 13, WC.sec); }
   w.addSpacer();
-  text(w, progressText(r.h, r.p), 12, r.p.over ? WC.red : WC.sec);
+  text(w, progressLine(r), 12, r.p.over ? WC.red : WC.sec);
   w.addSpacer(5);
   meter(w, width, r);
 }
@@ -170,7 +173,7 @@ export function buildWidget(data, family, param) {
     if (one) {
       text(w, one.h.name, 13, null, "semibold");
       text(w, `🔥 ${periods(one.s.now, one.s.per)}`, 17, null, "bold");
-      text(w, progressText(one.h, one.p), 12);
+      text(w, progressLine(one), 12);
       return w;
     }
     for (const r of rows.slice(0, 3)) {

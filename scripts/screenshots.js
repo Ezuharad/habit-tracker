@@ -27,7 +27,7 @@ const OUT = path.join(__dirname, "..", "screenshots");
     await page.click('.habit[data-id="h2"]'); await shot("3-pages"); await shut();
     await page.click('.habit[data-id="h4"]'); await shot("4-timer"); await shut();
     await page.click('[data-act="add"]'); await sleep(420);
-    await sheet().locator("#fname").fill("Stretching"); await sheet().locator('[data-v="time"]').click(); await sheet().locator("#qh").fill("2");
+    await sheet().locator("#fname").fill("Stretching"); await sheet().locator('[data-v="time"]').click(); await sheet().locator("#qm").fill("30"); await sheet().locator('[data-v="day"]').click(); await sheet().locator("#qdays").fill("3");
     await shot("5-new-habit"); await shut();
     await page.click('[data-act="tab"][data-id="history"]'); await shot("6-history");
     await page.click('.cell[aria-label^="November 19"]'); await shot("7-day"); await shut();

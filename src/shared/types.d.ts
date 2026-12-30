@@ -10,6 +10,8 @@ export interface Quota {
   /** Times, minutes, or the custom unit. 0 only for habits to break. */
   amount: number;
   per: Per;
+  /** "30m a day, 3 days a week" (only to build): how much makes a day count. `amount` is then days, and `per` "week". */
+  each?: number;
 }
 export interface Habit {
   id: string;

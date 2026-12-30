@@ -52,6 +52,13 @@ export function quotaAt(h, n) {
   for (const x of h.quotas) if (dayNum(x.from) <= n) q = x;
   return q;
 }
+/** What a quota counts from day `a` to `b`: how much was done, or the days on which enough was. @param {Habit} h @param {import("./types").Quota} q */
+export function doneIn(h, q, a, b) {
+  if (!q.each) return totalIn(h, a, b);
+  let days = 0;
+  for (let n = a; n <= b; n++) if ((h.days[ymd(n)] || 0) >= q.each) days++;
+  return days;
+}
 /** @param {Habit} h */
 export const quotaNow = h => h.quotas[h.quotas.length - 1];
 
@@ -71,15 +78,19 @@ const succeeds = (h, total, amount) => h.kind === "build" ? total >= amount : to
  */
 export function progress(data, h, today) {
   const q = quotaNow(h), [start, end] = periodOf(today, q.per, data.settings.weekStart || 0);
-  const total = totalIn(h, start, end);
+  const total = doneIn(h, q, start, end), now = h.days[ymd(today)] || 0;
+  // A day under way fills its part of the bar.
+  const part = q.each && now < q.each ? now / q.each : 0;
   return {
     total, amount: q.amount, per: q.per, start, end,
+    /** What makes a day count, and what today has, if the quota is in days. */
+    each: q.each, now,
     vacation: onVacation(data, h, start, end),
     /** build: the quota is filled. */
     filled: h.kind === "build" && total >= q.amount,
     /** break: over the quota. */
     over: h.kind === "break" && total > q.amount,
-    frac: q.amount > 0 ? Math.min(1, total / q.amount) : total > 0 ? 1 : 0,
+    frac: q.amount > 0 ? Math.min(1, (total + part) / q.amount) : total > 0 ? 1 : 0,
   };
 }
 
@@ -112,7 +123,7 @@ export function streak(data, h, today) {
   let now = 0, best = 0, good = 0, of = 0;
   for (let [a, b] = periodOf(first, per, ws); a <= today; [a, b] = periodOf(b + 1, per, ws)) {
     const current = b >= today;
-    const ok = succeeds(h, totalIn(h, a, b), quotaAt(h, b).amount);
+    const q = quotaAt(h, b), ok = succeeds(h, doneIn(h, q, a, b), q.amount);
     if (ok) {
       if (current && h.kind === "break") continue;   // not over yet
       now++; good++; of++;
@@ -137,7 +148,7 @@ export function weekMet(h, a, b, today) {
   let first = dayNum(h.quotas[0].from);
   for (const k in h.days) first = Math.min(first, dayNum(k));
   if (q.per !== "week" || b < first || a > today || (h.kind === "break" && b >= today)) return false;
-  return succeeds(h, totalIn(h, a, b), q.amount);
+  return succeeds(h, doneIn(h, q, a, b), q.amount);
 }
 
 // ------------------------------------------------------------------ words
@@ -151,14 +162,17 @@ export const commas = v => { const [i, d] = String(round(v)).split("."); return 
 export const num = (h, v) => h.count === "time" ? hm(v) : commas(v);
 /** An amount with its unit ("40 pages", "1h 30m", "3 times"). @param {Habit} h @param {number} v */
 export const amountText = (h, v) => h.count === "time" ? hm(v) : `${commas(v)} ${h.count === "custom" ? h.unit : v === 1 ? "time" : "times"}`;
-/** "2 of 3 this week", "40 of 100 pages this week", "1h of 2h today". @param {Habit} h */
+/** A quota in words: "100 pages a week", "30m a day, 3 days a week". @param {Habit} h @param {import("./types").Quota} q */
+export const quotaText = (h, q) => q.each ? `${amountText(h, q.each)} a day, ${periods(q.amount, "day")} a ${q.per}` : `${amountText(h, q.amount)} a ${q.per}`;
+/** "2 of 3 this week", "40 of 100 pages this week", "1h of 2h today", "1 of 3 days · 20m of 30m today". @param {Habit} h */
 export function progressText(h, p) {
   const when = p.per === "day" ? "today" : `this ${p.per}`;
   const unit = h.count === "custom" ? ` ${h.unit}` : "";
+  if (p.each) return `${p.total} of ${periods(p.amount, "day")} · ${num(h, p.now)} of ${num(h, p.each)}${unit} today`;
   return p.amount === 0 ? `${p.total ? num(h, p.total) + unit : "None"} ${when}` : `${num(h, p.total)} of ${num(h, p.amount)}${unit} ${when}`;
 }
-/** The same, short, for widgets: "2/3", "1h/2h"; "0" with a quota of 0. @param {Habit} h */
-export const progressShort = (h, p) => p.amount === 0 ? num(h, p.total) : `${num(h, p.total)}/${num(h, p.amount)}`;
+/** The same, short, for widgets: "2/3", "1h/2h"; "0" with a quota of 0; "1/3 days". @param {Habit} h */
+export const progressShort = (h, p) => p.each ? `${p.total}/${periods(p.amount, "day")}` : p.amount === 0 ? num(h, p.total) : `${num(h, p.total)}/${num(h, p.amount)}`;
 /** The ids of the options in a choice's answer, one or several. @param {any} v @returns {string[]} */
 export const picked = v => Array.isArray(v) ? v : v === undefined || v === null ? [] : [v];
 /** A journal answer in words. @param {import("./types").Question} q @param {import("./types").Answer} v */

@@ -141,3 +141,18 @@ test("boxOf and ticks: the box and whisker plot of a month's numbers", () => {
   assert.deepEqual(r.ticks(7, 7), [6, 6.5, 7, 7.5, 8]);
   assert.deepEqual(r.ticks(3200, 12345.5), [0, 5000, 10000, 15000]);
 });
+
+test("days a week: a day counts once it has enough, and the weeks make the streak", () => {
+  const h = habit("build", 3, "week", { [d(2)]: 30, [d(4)]: 45, [d(6)]: 30, [d(9)]: 90, [d(10)]: 29, [d(16)]: 30, [d(18)]: 30, [d(20)]: 15 },
+    { count: "time", quotas: [{ from: d(1), amount: 3, per: "week", each: 30 }] });
+  assert.deepEqual(streak(h), [0, 1], "90 minutes in one day is one day, and 29 isn't enough");
+  const p = r.progress(data(h), h, T);
+  assert.equal(r.progressText(h, p), "2 of 3 days · 15m of 30m today"); assert.equal(r.progressShort(h, p), "2/3 days");
+  assert.equal(p.filled, false); assert.equal(p.frac.toFixed(3), "0.833");
+  h.days[d(20)] = 30; assert.deepEqual(streak(h), [1, 1]); assert.equal(r.progress(data(h), h, T).filled, true);
+  assert.equal(r.weekMet(h, r.dayNum(d(1)), r.dayNum(d(7)), T), true); assert.equal(r.weekMet(h, r.dayNum(d(8)), r.dayNum(d(14)), T), false);
+  assert.equal(r.quotaText(h, h.quotas[0]), "30m a day, 3 days a week");
+  // Weeks before the change keep their own quota.
+  h.quotas.unshift({ from: d(1), amount: 100, per: "week" }); h.quotas[1].from = d(15);
+  assert.deepEqual(streak(h), [3, 3], "105m, 119m, then 3 days");
+});

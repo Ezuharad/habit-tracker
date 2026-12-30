@@ -23,7 +23,8 @@ export function habitForm(habit, kind0 = "build") {
   const v = {
     kind: editing ? habit.kind : kind0,
     count: editing ? habit.count : "times",
-    per: q ? q.per : "week",
+    // "3 days a week" is a day's quota here, with the days beside it.
+    per: q ? (q.each ? "day" : q.per) : "week",
     tap: !editing || tapAdds(habit) ? "add" : "ask",
     color: editing ? habit.color : COLORS.find(c => !used.has(c)) || COLORS[data.habits.length % COLORS.length],
   };
@@ -48,10 +49,11 @@ export function habitForm(habit, kind0 = "build") {
       ${countLocked ? "" : seg("count", COUNTS)}
       <div class="form">
         <label id="rowunit"><span>Unit</span><input id="funit" placeholder="pages" maxlength="16" autocomplete="off" autocapitalize="none" enterkeyhint="next" value="${editing ? esc(habit.unit || "") : ""}"></label>
-        ${amountRows("q", q ? q.amount : null)}
+        ${amountRows("q", q ? q.each || q.amount : null)}
       </div>
       <div class="form-title">Every</div>
       ${seg("per", PERS)}
+      <div class="form" id="daysrow"><label><span>Days a week</span><input id="qdays" inputmode="numeric" maxlength="1" autocomplete="off" enterkeyhint="done" value="${q && q.each ? q.amount : 7}"></label></div>
       <div class="form-title">A tap</div>
       ${seg("tap", TAPS)}
       <div class="form" id="taprows">${amountRows("t", editing ? tapAdds(habit) || null : 1)}</div>
@@ -67,6 +69,11 @@ export function habitForm(habit, kind0 = "build") {
   };
   // 0 is a fine quota for a habit to break.
   const amount = () => { const n = typed("q"); return v.kind === "build" && !n ? null : n; };
+  // Some days of the week: how many (1 to 7), or null if it isn't usable.
+  const someDays = () => v.kind === "build" && v.per === "day";
+  const days = () => { const n = parseNum(f("qdays").value); return n && n % 1 === 0 && n <= 7 ? n : null; };
+  /** The quota as filled in. @returns {Omit<import("../shared/types").Quota, "from">} */
+  const quota = () => someDays() && days() < 7 ? { amount: days(), per: "week", each: amount() } : { amount: amount(), per: /** @type {any} */ (v.per) };
   const draw = () => {
     sheet.querySelectorAll("[data-seg]").forEach(s => s.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v[s.dataset.seg])));
     sheet.querySelectorAll("[data-color]").forEach(b => b.classList.toggle("on", b.dataset.color === v.color));
@@ -77,8 +84,9 @@ export function habitForm(habit, kind0 = "build") {
       f(id + "rowhm").hidden = v.count !== "time";
       f(id + "name").textContent = v.count === "times" ? "Times" : "Amount";
     }
+    f("daysrow").hidden = !someDays();
     f("taprows").hidden = v.tap === "ask";
-    f("save").disabled = !f("fname").value.trim() || amount() === null || (v.count === "custom" && !f("funit").value.trim()) || (v.tap === "add" && !typed("t"));
+    f("save").disabled = !f("fname").value.trim() || amount() === null || (someDays() && !days()) || (v.count === "custom" && !f("funit").value.trim()) || (v.tap === "add" && !typed("t"));
   };
   draw();
   sheet.addEventListener("input", draw);
@@ -103,13 +111,13 @@ export function habitForm(habit, kind0 = "build") {
   f("cancel").onclick = close;
 
   const commit = () => {
-    const name = f("fname").value.trim(), n = amount();
+    const name = f("fname").value.trim();
     const fields = { name, color: v.color, count: /** @type {any} */ (v.count) };
     let h = habit;
-    if (h) { Object.assign(h, fields); setQuota(h, n, /** @type {any} */ (v.per)); }
+    if (h) { Object.assign(h, fields); setQuota(h, quota()); }
     else {
       const from = ymd(today());
-      h = { id: uid(), kind: /** @type {any} */ (v.kind), ...fields, created: from, quotas: [{ from, amount: n, per: /** @type {any} */ (v.per) }], days: {} };
+      h = { id: uid(), kind: /** @type {any} */ (v.kind), ...fields, created: from, quotas: [{ from, ...quota() }], days: {} };
       data.habits.push(h); sortHabits();
       state.tab = "habits";
     }
@@ -119,8 +127,8 @@ export function habitForm(habit, kind0 = "build") {
   };
   f("save").onclick = () => {
     if (f("save").disabled) return;
-    const s = editing && v.per !== q.per ? streak(data, habit, today()) : null;
-    if (s && s.best > 0) confirm("Start a new streak?", `${habit.name}'s streak counts ${q.per}s. Changing to ${v.per}s starts it over.`, "Change", commit);
+    const per = quota().per, s = editing && per !== q.per ? streak(data, habit, today()) : null;
+    if (s && s.best > 0) confirm("Start a new streak?", `${habit.name}'s streak counts ${q.per}s. Changing to ${per}s starts it over.`, "Change", commit);
     else commit();
   };
 }
