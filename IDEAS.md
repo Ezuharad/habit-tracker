@@ -1,35 +1,39 @@
 # Functionality brainstorm
 
-Proposals, not decisions. Move things to "Decided" as they're settled.
+Proposals, not decisions, except under "Decided".
 
 ## Decided
-- (nothing yet)
+- Quotas to fill are the core idea.
+
+## Leaning toward
+- A habit tracker instead of a time tracker (the first idea; see this file's git history).
 
 ## Open questions
-1. What is it for: balancing life, billable work, or habits?
-2. Track the whole day (gaps matter), or only chosen activities?
-3. Budgets per week, per day, or a choice for each activity?
-4. One timer at a time, or can activities overlap?
+1. Weekly quotas by default, with daily and monthly as choices?
+2. Does extra carry over to the next week, or does every week start empty?
+3. Habits to cut down on (limits) as well as quotas to fill?
+4. Streaks: none, or counted in weeks filled?
+5. Name (Gabit?)
 
 ## Proposed first version
-- **Activities:** a name, a color and an optional time budget. Each is either a limit
-  ("at most 5h of games") or a goal ("at least 4h of exercise"), with a bar and pace color.
-- **Timer:** tap an activity to start it, tap another to switch, tap again to stop.
-  Only the start time is saved, so it stays right while the app is closed.
-- **Log:** every entry, newest first. Add by hand, edit, split, delete to Trash.
-- **Forgotten timers:** a notification after a set length, and "when did you really stop?"
-- **History:** totals by week and month, a calendar, and a breakdown by activity.
-- **Widget:** the running activity with a live clock, plus what's left this week.
+- **Habits:** a name, a color and a quota: a number of times, minutes, or an amount with
+  its own unit (pages, glasses), per day, week or month.
+- **Logging:** tap a habit to add one (or its usual amount); hold for another amount or day.
+- **Timer:** for habits counted in minutes. Only the start time is saved.
+- **Pace:** the bar fills up, and turns orange when behind an even pace.
+- **Log:** every entry, newest first, with edit and Trash.
+- **History:** a calendar per habit, and how many weeks were filled.
+- **Widget:** the habits' bars, or one habit chosen with the Parameter.
 
 ## Later
-- Starting and stopping from Shortcuts: NFC tag, arriving somewhere, a Focus turning on.
-- An Inbox of calendar events to sort into activities (Gudget's bank import, for time).
-- Remembered events: "Standup" always goes to Work.
-- Gaps: untracked stretches of the day, to fill in.
+- Logging from Shortcuts: a Home Screen button, an NFC tag, arriving somewhere.
+- Filling from Apple Health (steps, workouts, sleep), passed along by a Shortcut.
+- Reminders only when behind pace.
+- Pausing a habit (vacation, sick) without it counting as missed.
+- Limits: "at most 3 takeouts a week".
 - CSV export.
 
 ## Limits of Scriptable
-- Nothing runs in the background, so timers are worked out from the saved start time.
-- Widget buttons can't act in place: tapping a widget opens Scriptable.
-- No Live Activities or Dynamic Island.
-- It can't read Screen Time.
+- Nothing runs in the background by itself, so timers are worked out from the start time.
+- Tapping a widget opens Scriptable; it can't log in place.
+- It can't read Apple Health directly, only through a Shortcut.
