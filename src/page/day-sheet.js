@@ -1,5 +1,5 @@
-// A day in History: how much of each habit was done, to fill in or correct,
-// and the journal's answers, which open the Journal on that day.
+// A day in History: how much of each habit was done, to fill in or correct;
+// or, on the journal's calendar, its answers, which open the Journal there.
 import { amountText, answerText, ymd } from "../shared/rules.js";
 import { openJournal } from "./actions.js";
 import { amountSheet } from "./amount-sheet.js";
@@ -12,16 +12,15 @@ import { openSheet } from "./sheets.js";
 
 /** @param {number} day */
 export function daySheet(day) {
+  const journal = state.side === "journal";
   const { sheet, close, live } = openSheet(`
       <div class="sheet-head"><span></span><div class="sheet-title">${dayName(day)}</div><button class="link bold" id="done">Done</button></div>
       <div class="group" id="dayList"></div>
-      <div class="form-title" id="dayTitle">Journal</div>
       <div class="group" id="dayJournal"></div>`);
   const draw = () => {
-    const habits = data.habits.filter(h => !state.only || h.id === state.only);
-    const questions = data.questions.filter(q => !state.only || q.id === state.only);
+    const habits = data.habits.filter(h => !journal && (!state.only || h.id === state.only));
+    const questions = data.questions.filter(q => journal && (!state.only || q.id === state.only));
     $("#dayList", sheet).hidden = !habits.length;
-    $("#dayTitle", sheet).hidden = !habits.length || !questions.length;
     $("#dayJournal", sheet).innerHTML = questions.map(q => {
       const v = q.answers[ymd(day)];
       return `<button class="set-row entry" data-question="${q.id}"><span><small>${esc(q.name)}</small><span class="said${v === undefined ? " none" : ""}">${v === undefined ? "None" : esc(answerText(q, v))}</span></span>${I.disc}</button>`;

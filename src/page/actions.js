@@ -58,6 +58,7 @@ export const actions = {
   delq: id => deleteQuestion(questionById(id)),
   answer: key => answer(key),
   step: by => dayBy(Number(by)),
+  side: id => inPlace(() => { state.side = id; state.only = null; render(); }),
   pick: id => inPlace(() => { state.only = state.only === id ? null : id; render(); }),
 };
 

@@ -1,8 +1,9 @@
-// The History tab: a calendar of what was done each day.
+// The History tab: a calendar of the habits done each day, and one of the
+// journal's answers.
 //
 // The calendar keeps one size and place whichever month or habit is shown
 // (styles.css .cal), so nothing jumps while looking around.
-import { amountText, answerText, dayNum, num, onVacation, periodOf, periods, picked, quotaNow, streak, weekMet, weekday, ymd } from "../shared/rules.js";
+import { amountText, answerText, dayNum, num, onVacation, periodOf, periods, picked, quotaNow, streak, summary, weekMet, weekday, ymd } from "../shared/rules.js";
 import { data } from "./data.js";
 import { esc, today, words } from "./helpers.js";
 import { I } from "./icons.js";
@@ -17,10 +18,15 @@ export function monthBy(by) {
   state.month = by < 0 ? a - 1 : b + 1;
   render();
 }
+const SIDES = [["habits", "Habits"], ["journal", "Journal"]];
 export function historyHTML() {
-  if (!data.habits.length && !data.questions.length) return title("History") + `<div class="empty">${I.calendar}<b>Nothing yet</b></div>`;
+  const journal = state.side === "journal", items = journal ? data.questions : data.habits;
+  const top = title("History") + `
+      <div class="seg sides">${SIDES.map(([k, n]) => `<button data-act="side" data-id="${k}" class="${state.side === k ? "on" : ""}">${n}</button>`).join("")}</div>`;
+  if (!items.length) return top + `<div class="empty">${I.calendar}<b>No ${journal ? "questions" : "habits"} yet</b></div>`;
   const t = today(), [a, b] = periodOf(state.month ?? t, "month"), ws = data.settings.weekStart || 0;
-  const only = habitById(state.only), asked = questionById(state.only); if (!only && !asked) state.only = null;
+  const only = journal ? undefined : habitById(state.only), asked = journal ? questionById(state.only) : undefined;
+  if (!only && !asked) state.only = null;
   const lead = (weekday(a) - ws + 7) % 7;
   let cells = "";
   for (let n = a; n <= b; n++) cells += cellHTML(n, a, lead, t, only, asked);
@@ -29,7 +35,7 @@ export function historyHTML() {
   if (only) for (let w = a - lead, row = 1; w <= b; w += 7, row++) {
     if (weekMet(only, w, w + 6, t)) cells += `<span class="wk" role="img" aria-label="Week met" style="grid-area:${row}/8">${I.tick}</span>`;
   }
-  return title("History") + `
+  return top + `
       <div class="month"><button class="icon" data-act="month" data-id="-1" aria-label="Previous month">${I.back}</button>
         <b>${words(a, { month: "long", year: "numeric" })}</b>
         <button class="icon" data-act="month" data-id="1" aria-label="Next month"${b >= t ? " disabled" : ""}>${I.next}</button></div>
@@ -37,9 +43,19 @@ export function historyHTML() {
         <div class="cal-grid heads">${[0, 1, 2, 3, 4, 5, 6].map(i => `<span>${"SMTWTFS"[(i + ws) % 7]}</span>`).join("")}</div>
         <div class="cal-grid" id="cal">${cells}</div>
       </div>
-      ${data.habits.length ? `<div class="chips">${data.habits.map(h => chipHTML(h, h.kind === "break")).join("")}</div>` : ""}
-      ${only ? statsHTML(only) : ""}
-      ${data.questions.length ? `<div class="form-title">Journal</div><div class="chips">${data.questions.map(q => chipHTML(q)).join("")}</div>` : ""}`;
+      <div class="chips">${items.map(x => chipHTML(x, "kind" in x && x.kind === "break")).join("")}</div>
+      ${only ? statsHTML(only) : asked ? summaryHTML(asked, a, b) : ""}`;
+}
+/** The shown month's answers to the picked question, summed up. @param {import("../shared/types").Question} q @param {number} a @param {number} b */
+function summaryHTML(q, a, b) {
+  const s = summary(q, a, b);
+  if (s.avg === undefined && !s.counts) return "";
+  const stat = (v, name) => `<div><b>${v}</b><span>${name}</span></div>`;
+  return `<section class="hero stats" id="stats" style="--c:${color(q)}">
+        <div class="hero-label">${words(a, { month: "long" })}${q.unit ? ` · ${esc(q.unit)}` : ""}</div>
+        ${s.counts ? s.counts.map(([name, k]) => `<div class="tally"><span>${esc(name)}</span><div class="meter"><i style="width:${(k / s.n * 100).toFixed(1)}%"></i></div><b>${k}</b></div>`).join("")
+          : `<div class="three">${stat(s.avg, "average")}${stat(s.low, "lowest")}${stat(s.high, "highest")}</div>`}
+      </section>`;
 }
 /** @param {{ id: string, name: string, color: string }} x */
 const chipHTML = (x, ring = false) => `<button class="hchip${state.only === x.id ? " on" : state.only ? " off" : ""}" data-act="pick" data-id="${x.id}" aria-pressed="${state.only === x.id}">
@@ -52,17 +68,19 @@ const answerCell = (q, v) => q.type === "text" ? [I.lines, .28]
 /** @param {number} n @param {number} first the month's first day @param {number} lead empty places before it @param {number} t today @param {Habit | undefined} only @param {import("../shared/types").Question | undefined} asked */
 function cellHTML(n, first, lead, t, only, asked) {
   const key = ymd(n), d = n - first + 1;
-  const did = data.habits.filter(h => !asked && h.days[key] && (!only || h === only));
+  const journal = state.side === "journal";
+  const did = journal ? [] : data.habits.filter(h => h.days[key] && (!only || h === only));
+  const told = journal ? data.questions.filter(q => q.answers[key] !== undefined && (!asked || q === asked)) : [];
   const said = asked ? asked.answers[key] : undefined;
-  const away = !asked && n <= t && (only ? onVacation(data, only, n, n) : data.vacations.some(v => dayNum(v.from) <= n && dayNum(v.to) >= n));
-  const label = [words(n, { month: "long", day: "numeric" }), ...did.map(h => `${h.name}: ${amountText(h, h.days[key])}`), ...(said !== undefined ? [answerText(asked, said)] : []), ...(away ? ["Vacation"] : [])].join(", ");
+  const away = !journal && n <= t && (only ? onVacation(data, only, n, n) : data.vacations.some(v => dayNum(v.from) <= n && dayNum(v.to) >= n));
+  const label = [words(n, { month: "long", day: "numeric" }), ...did.map(h => `${h.name}: ${amountText(h, h.days[key])}`), ...told.map(q => `${q.name}: ${answerText(q, q.answers[key])}`), ...(away ? ["Vacation"] : [])].join(", ");
   const at = lead + d - 1;
   let inside = "", style = `grid-area:${Math.floor(at / 7) + 1}/${at % 7 + 1}`;
   if (asked) {
     if (said !== undefined) { const [text, o] = answerCell(asked, said); style += `;--c:${color(asked)};--o:${o.toFixed(2)}`; inside = `<small>${text}</small>`; }
   } else if (only) {
     if (did.length) { style += `;--c:${color(only)}`; inside = `<small>${num(only, only.days[key]).replace(" ", "<br>")}</small>`; }
-  } else inside = `<span class="dots">${did.slice(0, 6).map(h => `<i class="${h.kind === "break" ? "ring" : ""}" style="--c:${color(h)}"></i>`).join("")}</span>`;
+  } else inside = `<span class="dots">${told.slice(0, 6).map(q => `<i style="--c:${color(q)}"></i>`).join("")}${did.slice(0, 6).map(h => `<i class="${h.kind === "break" ? "ring" : ""}" style="--c:${color(h)}"></i>`).join("")}</span>`;
   return `<button class="cell${n === t ? " today" : ""}${away ? " away" : ""}${said !== undefined || (only && did.length) ? " did" : ""}" data-act="day" data-id="${n}"${n > t ? " disabled" : ""} aria-label="${esc(label)}" style="${style}"><span class="d">${d}</span>${inside}</button>`;
 }
 /** The picked habit's streaks, under the habits so picking one moves none of them. @param {Habit} h */

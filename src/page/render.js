@@ -12,9 +12,10 @@ import { ofKind } from "./model.js";
 // month: a day number in the month History shows (null = this month).
 // edit: jiggling, to rearrange, edit and delete habits.
 // day: the day the Journal shows (null = today).
+// side: which calendar History shows.
 // only: the habit or question History is narrowed to, or null.
-/** @type {{ tab: "habits" | "journal" | "history", month: number | null, day: number | null, only: string | null, edit: boolean }} */
-export const state = { tab: "habits", month: null, day: null, only: null, edit: false };
+/** @type {{ tab: "habits" | "journal" | "history", side: "habits" | "journal", month: number | null, day: number | null, only: string | null, edit: boolean }} */
+export const state = { tab: "habits", side: "habits", month: null, day: null, only: null, edit: false };
 export const view = $("#view");
 
 /** Start or stop the jiggling (nothing is redrawn: a row may be under a finger). @param {boolean} on */
@@ -35,8 +36,8 @@ export function render() {
   if (state.tab === "journal") fitText();
   $("#tabbar").innerHTML =
     `<button data-act="tab" data-id="habits" class="${state.tab === "habits" ? "on" : ""}">${I.habits}<span>Habits</span></button>` +
-    `<button data-act="tab" data-id="journal" class="${state.tab === "journal" ? "on" : ""}">${I.journal}<span>Journal</span></button>` +
-    `<button data-act="tab" data-id="history" class="${state.tab === "history" ? "on" : ""}">${I.calendar}<span>History</span></button>`;
+    `<button data-act="tab" data-id="history" class="${state.tab === "history" ? "on" : ""}">${I.calendar}<span>History</span></button>` +
+    `<button data-act="tab" data-id="journal" class="${state.tab === "journal" ? "on" : ""}">${I.journal}<span>Journal</span></button>`;
 }
 // Running timers tick, and a new day is drawn when it comes (called once at start).
 export function initClock() {

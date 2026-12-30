@@ -36,13 +36,16 @@ or text answers, a tab of its own, and answers on History's calendar.
 
 0.7.0: Choice questions can take several options, and tapping a day in History shows its journal answers.
 
+0.8.0: the owner wanted the journal kept off the habits' calendar, with a calendar of its own (a switch in
+History), and the tabs in the order Habits, History, Journal.
+
 ## Next
 - Name (the owner is thinking about it). Change NAME and FOLDER in src/script/config.js, and
   mock/plugin.js, before it goes on a phone.
 - Installer, Software Update and releases, like Gudget.
 
 ## Later
-- Journal: a month's summary; answering from a Shortcut.
+- Journal: answering from a Shortcut.
 - Filling from Apple Health (workouts), passed along by a Shortcut.
 - Starting and stopping timers from Shortcuts ("Guitar start").
 - A reminder when a streak is about to break.

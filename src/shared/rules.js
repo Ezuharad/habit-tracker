@@ -165,6 +165,26 @@ export const picked = v => Array.isArray(v) ? v : v === undefined || v === null 
 export const answerText = (q, v) => q.type === "yesno" ? (v ? "Yes" : "No")
   : q.type === "choice" ? q.options.filter(o => picked(v).includes(o.id)).map(o => o.name).join(", ")
   : q.type === "number" && q.unit ? `${v} ${q.unit}` : String(v);
+/**
+ * A question's answers from day `a` to `b`: the average, lowest and highest
+ * of numbers and ranges, or how many days had each option (options since
+ * removed only if they were picked then). `n` is the days answered.
+ * @param {import("./types").Question} q @param {number} a @param {number} b
+ */
+export function summary(q, a, b) {
+  const all = Object.keys(q.answers).filter(k => dayNum(k) >= a && dayNum(k) <= b).map(k => q.answers[k]), n = all.length;
+  /** @type {{ n: number, avg?: number, low?: number, high?: number, counts?: [string, number][] }} */
+  const out = { n };
+  if (!n || q.type === "text") return out;
+  if (q.type === "range" || q.type === "number") {
+    const nums = all.map(Number);
+    return { n, avg: Math.round(nums.reduce((x, y) => x + y, 0) / n * 10) / 10, low: Math.min(...nums), high: Math.max(...nums) };
+  }
+  const yes = all.filter(v => v === true).length;
+  out.counts = q.type === "yesno" ? [["Yes", yes], ["No", n - yes]]
+    : q.options.map(o => ({ o, k: all.filter(v => picked(v).includes(o.id)).length })).filter(x => x.k || !x.o.gone).map(x => [x.o.name, x.k]);
+  return out;
+}
 /** "5 weeks", "1 day". @param {number} n @param {Per} per */
 export const periods = (n, per) => `${commas(n)} ${per}${n === 1 ? "" : "s"}`;
 
